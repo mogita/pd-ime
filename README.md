@@ -1,135 +1,94 @@
 # pd-ime
 
-Input methods for Playdate. Players type Chinese or Korean with the D-pad, A, and B, and switch between languages at any time. The crank makes it faster.
+English | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [한국어](README.ko.md)
 
-| Simplified Chinese | Traditional Chinese | Korean | All methods in a game |
+Chinese and Korean text input for Playdate games written in Lua. Fonts included, ready to drop in.
+
+Players type with the D-pad, A, and B, and can mix several languages in one name.
+
+<p align="center"><img src="docs/images/demo.gif" width="400" alt="Typing 李 in pinyin, switching to Korean, and typing 한"></p>
+
+## Features
+
+- **Drop-in**: unzip, import, open. No setup and no extra `pdc` flags.
+- **Switch while typing**: players choose from a list of the languages your game ships, and keep what they have typed.
+- **Ship only what you need**: Korean adds 113 KB, all languages together 532 KB, fonts included.
+- **Smooth**: holds 30 fps on a real Playdate.
+- **Make it yours**: use your own font, frame, and wording, and set the text length.
+- **Responsive**: designed for 400 × 240, and adapts to larger windows.
+
+## Supported languages
+
+| Language | Typing | Size in your game | Download |
 | --- | --- | --- | --- |
-| ![Typing jian and picking a character](docs/chinese.png) | ![Typing ㄐㄧㄢ and picking a character](docs/zhuyin.png) | ![Typing a Korean word](docs/korean.png) | ![The list of input methods](docs/methods.png) |
+| Simplified Chinese | Pinyin | 198 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| Traditional Chinese | Zhuyin (Bopomofo) and pinyin | 312 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| Korean | Two-set keyboard | 113 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| English | Letters | 46 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| **All of them** | | 532 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
-- **Only what you import ships.** A game with Korean carries nothing of Chinese.
-- **One list for all methods.** It fills itself with what you import, in the language of your game.
-- **Comes with fonts.** Use your own with one option. Characters your font lacks are never offered.
-- **One layout for every game.** It fits any screen from 400 by 240 up. Bring your own font and frame, and everything keeps its place.
-- **Every method is one small file.** Adding one does not touch the keyboard.
+The keyboard's own words come in English, Simplified and Traditional Chinese, Japanese, and Korean. Japanese input is planned.
 
-| Method | Import | Typing | Adds to your game |
-| --- | --- | --- | --- |
-| Simplified Chinese | `pd-ime/zh-hans-pinyin` | Full pinyin | 166 KB with the font, 51 KB without |
-| Traditional Chinese | `pd-ime/zh-hant-zhuyin` | Zhuyin (注音), tones optional | 254 KB with the font, 84 KB without |
-| Traditional Chinese | `pd-ime/zh-hant-pinyin` | Full pinyin | 232 KB with the font, 62 KB without |
-| Korean | `pd-ime/ko-2set` | Two-set keyboard (두벌식) | 93 KB with the font, 27 KB without |
-| English | `pd-ime/en` | Letters | 26 KB |
+## Screenshots
 
-All five together add 498 KB with their fonts. Japanese is planned.
-
-## Use it
-
-Unzip your language into your game's source folder. There is nothing to set up, and `pdc` needs no flag.
-
-```sh
-curl -LO https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip
-unzip pd-ime-zh-hans.zip -d source
-```
-
-| Language | Download |
+| Pinyin | Zhuyin |
 | --- | --- |
-| Simplified Chinese | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| Traditional Chinese, zhuyin and pinyin | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
-| Korean | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| English | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
-| All of them | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
+| ![Pinyin](docs/images/pinyin.png) | ![Zhuyin](docs/images/zhuyin.png) |
+| **Korean** | **List of input methods** |
+| ![Korean](docs/images/korean.png) | ![List of input methods](docs/images/methods.png) |
 
-For another mix, see [Pick your languages](#pick-your-languages). Then open the keyboard:
+## Quick start
 
-```lua
-import "pd-ime/zh-hans-pinyin"
-import "pd-ime/fonts/zh-hans"
+1. Unzip your language into the source folder of your game:
 
-local keyboard
+	```sh
+	curl -LO https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip
+	unzip pd-ime-zh-hans.zip -d source
+	```
 
-local function askName()
-	keyboard = PdIme.new({
-		title = "名字",
-		onDone = function(text) -- nil when the player cancels
-			keyboard = nil
-			print(text)
-		end,
-	})
-end
+2. Open the keyboard when the player presses A, and show the name afterwards:
 
-function playdate.update()
-	if playdate.buttonJustPressed(playdate.kButtonA) and not keyboard then
-		askName()
-	elseif keyboard then
-		keyboard:update()
-		if keyboard then keyboard:draw() end
+	```lua
+	import "pd-ime/zh-hans-pinyin"
+	import "pd-ime/fonts/zh-hans"
+
+	local name, keyboard = "", nil
+
+	function playdate.update()
+		if keyboard then
+			keyboard:update()
+		elseif playdate.buttonJustPressed(playdate.kButtonA) then
+			keyboard = PdIme.new({
+				title = "名字",
+				onDone = function(text)
+					name = text or name -- text is nil if the player cancels
+					keyboard = nil
+				end,
+			})
+		end
+
+		if keyboard then
+			keyboard:draw()
+		else
+			playdate.graphics.clear()
+			PdIme.drawText(name, 20, 20)
+		end
 	end
-end
-```
-
-To try the keyboard first, open the example game with every method, [pd-ime-example.pdx.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-example.pdx.zip), in the Simulator or on your Playdate. All options are in [AGENTS.md](AGENTS.md#options).
-
-## Pick your languages
-
-Everything inside the source folder ships with your game, imported or not. So keep only what you import:
-
-- **Some languages:** unzip each of them into the same source folder. They share the keyboard and merge.
-
-	```sh
-	unzip -o pd-ime-zh-hans.zip -d source
-	unzip -o pd-ime-ko.zip -d source
 	```
 
-- **One method of a language:** delete the files of the other. For zhuyin without pinyin, delete `pd-ime/zh-hant-pinyin.lua` and `pd-ime/data/pinyin-hant.lua`.
-- **Your own font:** delete the fonts you do not import, but keep `pd-ime/fonts/interface`. See [Your own font](#your-own-font).
-- **A git submodule:** put the repository outside the source folder and name it to the compiler. Then only what you import ships, with nothing to delete, but copy the [license files](#license) yourself.
+Want to try it first? Run the [example game](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-example.pdx.zip) in the Simulator or on your Playdate. It has every language.
 
-	```sh
-	git submodule add https://github.com/mogita/pd-ime libs/pd-ime
-	pdc -I libs/pd-ime source MyGame.pdx
-	```
+## Documentation
 
-To update, delete `source/pd-ime` and unzip the new version of all your languages. [CHANGELOG.md](CHANGELOG.md) says what changed. `PdIme.version` tells which one a game has.
-
-## Several languages
-
-Import more methods, and the first key in the bottom row opens the list of them. Tell the keyboard which language your game is in, and remember what the player chose:
-
-```lua
-PdIme.setInterface("en") -- or zh-Hans, zh-Hant, ja, ko; at any time, even while the keyboard is open
-
-keyboard = PdIme.new({
-	method = savedMethod, -- without it, the first one for the language of your game
-	onSwitch = function(id) savedMethod = id end,
-	onDone = done,
-})
-```
-
-One name can mix languages, such as 李한. Each default font has only its own language, so draw such a name with `PdIme.drawText(name, x, y)` or with a font of your own that has them all.
-
-## Your own font
-
-Leave out the `pd-ime/fonts/...` lines and pass your font:
-
-```lua
-PdIme.new({ font = playdate.graphics.font.new("fonts/my-font"), onDone = done })
-```
-
-Also delete the files of those fonts from `source/pd-ime/fonts`, or they ship unused. Keep the three files of `interface`.
-
-Fonts up to 22 px high fit the keys. Words that are too wide for their place show in a small default font, if it has every letter. Languages your font lacks are not in the list, and the keyboard never starts with one. Korean needs a font with all 11,172 syllables, because a syllable passes through others while it is typed. Zhuyin needs the letters ㄅ to ㄩ and the marks ˊ ˇ ˋ ˙.
-
-## Contribute
-
-[AGENTS.md](AGENTS.md) explains how to add an input method, for people and AI agents alike.
+- [Installation](docs/installation.md): several languages, smaller builds, git submodule, updates
+- [API reference](docs/api.md): every option and function
+- [Customization](docs/customization.md): input methods, wording, fonts, frame, text length
+- [Testing](docs/testing.md): check the keyboard in your game with a script
+- [Contributing](docs/contributing.md): add an input method or a language
+- [AGENTS.md](AGENTS.md): for AI coding agents
 
 ## License
 
-The code is under the [MIT license](LICENSE). The data and fonts keep their own licenses. Each download has the right files in `pd-ime/licenses`, and they ship with your game by themselves, so leave them there. With a git submodule, copy these into your source folder:
+[MIT](LICENSE). The data and fonts come from other projects and keep [their own licenses](licenses). Every download includes them, and they ship with your game.
 
-- [LICENSE](LICENSE) always
-- [licenses/pinyin.txt](licenses/pinyin.txt) with Simplified Chinese
-- [licenses/zhuyin.txt](licenses/zhuyin.txt) with Traditional Chinese, zhuyin or pinyin
-- [licenses/fusion-pixel.txt](licenses/fusion-pixel.txt) always, because the list of methods brings a small font
-
-Playdate is a trademark of Panic. This project is not made or endorsed by Panic.
+Playdate is a trademark of Panic. pd-ime is not made or endorsed by Panic.
