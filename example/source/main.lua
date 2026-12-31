@@ -1,12 +1,14 @@
 import "pd-ime/zh-hans"
 import "pd-ime/fonts/zh-hans"
+import "pd-ime/zh-hant"
+import "pd-ime/fonts/zh-hant"
 import "pd-ime/ko"
 import "pd-ime/fonts/ko"
 
 local gfx <const> = playdate.graphics
 
-local LANGUAGES <const> = { { PdIme.zhHans, "名字" }, { PdIme.ko, "이름" } }
-local names = { "", "" }
+local LANGUAGES <const> = { { PdIme.zhHans, "简体名字" }, { PdIme.zhHant, "繁體名字" }, { PdIme.ko, "이름" } }
+local names = { "", "", "" }
 local selected = 1
 ---@type PdIme?
 local keyboard
@@ -25,7 +27,7 @@ local function open()
 	})
 end
 
-local fonts = { gfx.font.new("pd-ime/fonts/zh-hans"), gfx.font.new("pd-ime/fonts/ko") }
+local fonts = { gfx.font.new("pd-ime/fonts/zh-hans"), gfx.font.new("pd-ime/fonts/zh-hant"), gfx.font.new("pd-ime/fonts/ko") }
 
 function playdate.update()
 	if keyboard then
@@ -34,11 +36,12 @@ function playdate.update()
 		if keyboard then keyboard:draw() end
 		return
 	end
-	if playdate.buttonJustPressed(playdate.kButtonUp) or playdate.buttonJustPressed(playdate.kButtonDown) then selected = 3 - selected end
+	if playdate.buttonJustPressed(playdate.kButtonUp) then selected = math.max(1, selected - 1) end
+	if playdate.buttonJustPressed(playdate.kButtonDown) then selected = math.min(#LANGUAGES, selected + 1) end
 	if playdate.buttonJustPressed(playdate.kButtonA) then open() end
 	gfx.clear()
 	for index, font in ipairs(fonts) do
-		local y = 60 + index * 40
+		local y = 40 + index * 40
 		if index == selected then gfx.fillTriangle(40, y, 40, y + 12, 48, y + 6) end
 		font:drawText(LANGUAGES[index][2] .. ": " .. names[index], 60, y)
 	end

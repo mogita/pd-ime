@@ -8,6 +8,7 @@ import re
 
 from PIL import Image
 
+import traditional
 from pinyin import table
 from sources import ROOT, fusion_pixel
 
@@ -15,8 +16,16 @@ FONTS = ROOT / "pd-ime/fonts"
 CELL_WIDTH, CELL_HEIGHT, BASELINE, COLUMNS = 12, 14, 11, 85
 LATIN = "".join(map(chr, range(0x20, 0x7F)))
 SIGNS = "·，。、！？：；～…（）《》「」"
+# Fusion Pixel has no tone marks of zhuyin. Each starts at the left of its cell, 4 pixels down.
+MARKS = {
+	"ˊ": ("....#", "...#.", "..#..", ".#...", "#...."),
+	"ˇ": ("#.....#", ".#...#.", "..#.#..", "...#..."),
+	"ˋ": ("#....", ".#...", "..#..", "...#.", "....#"),
+	"˙": ("", "##", "##"),
+}
 CHARACTERS = {
 	"zh-hans": ("zh_hans", lambda: "".join(table().values()) + SIGNS),
+	"zh-hant": ("zh_hant", lambda: "".join(syllable + characters for syllable, characters in traditional.tables()[0].items()) + SIGNS),
 	"ko": ("ko", lambda: "".join(map(chr, range(0xAC00, 0xD7A4))) + "".join(map(chr, range(0x3131, 0x3164))) + SIGNS),
 }
 
@@ -36,10 +45,17 @@ def glyphs(bdf, wanted):
 			]
 
 
+def marks(wanted):
+	for character in wanted & MARKS.keys():
+		rows = MARKS[character]
+		yield character, max(map(len, rows)) + 2, [(x + 1, y + 4) for y, row in enumerate(rows) for x, dot in enumerate(row) if dot == "#"]
+
+
 def main():
 	for language, (source, characters) in CHARACTERS.items():
 		wanted = set(LATIN + characters())
-		found = sorted(glyphs(fusion_pixel(f"fusion-pixel-12px-proportional-{source}.bdf"), wanted))
+		found = list(glyphs(fusion_pixel(f"fusion-pixel-12px-proportional-{source}.bdf"), wanted)) + list(marks(wanted))
+		found.sort()
 		sheet = Image.new("LA", (COLUMNS * CELL_WIDTH, -(-len(found) // COLUMNS) * CELL_HEIGHT))
 		for index, (character, _, pixels) in enumerate(found):
 			left, top = index % COLUMNS * CELL_WIDTH, index // COLUMNS * CELL_HEIGHT

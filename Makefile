@@ -31,6 +31,7 @@ run: example
 .PHONY: data
 data:
 	@python3 tools/pinyin.py
+	@python3 tools/traditional.py
 
 .PHONY: fonts
 fonts:

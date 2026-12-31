@@ -11,6 +11,8 @@ pd-ime is a keyboard for Playdate games, written in Lua. Part 1 is for putting i
 	| Language | Imports | `language` | Default font | License files |
 	| --- | --- | --- | --- | --- |
 	| Simplified Chinese | `pd-ime/zh-hans`, `pd-ime/fonts/zh-hans` | `PdIme.zhHans` | `pd-ime/fonts/zh-hans` | `pinyin.txt`, `fusion-pixel.txt` |
+	| Traditional Chinese, zhuyin | `pd-ime/zh-hant`, `pd-ime/fonts/zh-hant` | `PdIme.zhHant` | `pd-ime/fonts/zh-hant` | `zhuyin.txt`, `fusion-pixel.txt` |
+	| Traditional Chinese, pinyin | `pd-ime/zh-hant-pinyin`, `pd-ime/fonts/zh-hant` | `PdIme.zhHantPinyin` | `pd-ime/fonts/zh-hant` | `zhuyin.txt`, `fusion-pixel.txt` |
 	| Korean | `pd-ime/ko`, `pd-ime/fonts/ko` | `PdIme.ko` | `pd-ime/fonts/ko` | `fusion-pixel.txt` |
 
 4. Open the keyboard, then update and draw it every frame. This is a complete `main.lua`:
@@ -55,7 +57,7 @@ pd-ime is a keyboard for Playdate games, written in Lua. Part 1 is for putting i
 	The keyboard covers the screen and reads all buttons. Nothing else may read buttons or draw while it is open. The game's drawing settings, such as the draw offset, stay as they are.
 5. Copy the license files from `licenses/` into the game's source folder, for example to `source/licenses/`, so they ship with the game. With your own font, `fusion-pixel.txt` is not needed.
 
-`example/source/main.lua` is a small game with both languages.
+`example/source/main.lua` is a small game with three languages.
 
 ### Options
 
@@ -155,23 +157,23 @@ Pass the same `labels` table every time, not a new one, so the keys are measured
 
 ### Add a language
 
-1. Create `pd-ime/<id>.lua`. The `id` is the lowercase language tag, such as `ja`. Import `pd-ime/keyboard` first, then set `PdIme.<name>` to a table with `id`, `sample`, `rows`, and `labels`. The types are described at the top of `pd-ime/keyboard.lua`.
+1. Create `pd-ime/<tag>.lua`, named after the lowercase language tag, such as `ja`. Import `pd-ime/keyboard` first, then set `PdIme.<name>` to a table with `id`, `sample`, `rows`, and `labels`. The `id` is the name of the font, usually the tag as well. The types are described at the top of `pd-ime/keyboard.lua`.
 2. Answer three questions. `typed` holds the keys pressed since the last finished character.
 
 	| Function | Question | Returns |
 	| --- | --- | --- |
 	| `read(typed)` | How does it look so far? | The text to show. When part of it is final, also that text and the keys left over. |
 	| `leadsTo(typed, shows)` | What can these keys still become? | The first character for which `shows(character)` is true, or `nil` at a dead end. A key that leads nowhere cannot be pressed. |
-	| `offer(typed)` | Which characters can be picked? | A list, common ones first. The keyboard leaves out what the font lacks. |
+	| `offer(typed)` | Which characters can be picked? | All of them as one text, common ones first. The keyboard leaves out what the font lacks. |
 
 	A language with nothing to pick needs only `read`. `shows` asks the font, which is slow, so stop at the first character.
 
 3. Pick the closer example:
 	- **Look characters up in a table**, like Chinese: call `PdIme.useTable(language, table)`. It answers all three questions.
 	- **Join letters by rules**, like Korean: write `read` and set `direct = true`, which means that what is being typed is text already.
-4. Add the characters to `CHARACTERS` in `tools/fonts.py`, run `make fonts`, and add `pd-ime/fonts/<id>.lua` like the others.
+4. Add the characters to `CHARACTERS` in `tools/fonts.py`, run `make fonts`, and add `pd-ime/fonts/<id>.lua` like the others. Include what is on the keys and in the labels.
 5. If the language needs a table, make it with a script in `tools/` from a fixed version of its source, like `tools/pinyin.py`. `write_table` in `tools/sources.py` writes it in the form that `PdIme.useTable` reads. Put the source's license into `licenses/`. Only use data that games may ship, which rules out GPL and LGPL.
-6. Add the language to `tests/run.lua` with a `tests/<id>_test.lua`. It must prove that every character of the font can be typed with the D-pad and A alone.
+6. Add the language to `tests/run.lua` with a `tests/<tag>_test.lua`. It must prove that every character of the font can be typed with the D-pad and A alone. For a table, `typing.proveTable` does that.
 7. Add the language to the tables in `README.md` and in this file.
 
 ### Rules

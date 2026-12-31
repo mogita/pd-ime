@@ -22,14 +22,14 @@ local LATIN_PAGES <const> = {
 
 ---What a language file sets up. See AGENTS.md for how to add one.
 ---@class PdImeLanguage
----@field id string Name of the file in pd-ime/, and of its font in pd-ime/fonts/
+---@field id string Name of its font in pd-ime/fonts/
 ---@field sample string One character of the language, for its width
----@field rows string[] Keys of the language's page, up to 10 per row; a space leaves a gap
+---@field rows string[] Keys of the language's page; a space leaves a gap. More than 10 in a row get narrower.
 ---@field labels {page: string, space: string, cancel: string, accept: string, delete: string, hint: string?}
 ---@field direct boolean? What is being typed is text already, so there is nothing to pick
 ---@field read fun(typed: string): shown: string, done: string?, rest: string? How the keys typed so far look. Text that later keys cannot change any more goes into done, and the keys left over into rest.
 ---@field leadsTo (fun(typed: string, shows: fun(character: string): boolean): string?)? The first character that these keys can still become and that shows, or nil at a dead end. Goes together with offer.
----@field offer (fun(typed: string): string[])? Characters to pick from, common ones first. The keyboard leaves out what the font lacks.
+---@field offer (fun(typed: string): string)? The characters to pick from as one text, common ones first. The keyboard leaves out what the font lacks.
 
 ---@class PdImeKey
 ---@field level number Rows above the bottom row
@@ -57,8 +57,7 @@ local LATIN_PAGES <const> = {
 ---@field typed string Keys of the unfinished character
 ---@field shown string How the unfinished character looks
 ---@field candidates string[] Characters to pick from
----@field offered string[] The same before the font was asked, of which `checked` are done
----@field checked number
+---@field unchecked string Characters on offer that the font has not been asked about yet
 ---@field pick number? Selected candidate; nil while a key is selected
 ---@field key PdImeKey
 ---@field usable table<PdImeKey, boolean>
@@ -146,13 +145,15 @@ local function keysOf(cache, page)
 	end
 	local rows, keys = LATIN_PAGES[page] or cache.language.rows, {}
 	for row, letters in ipairs(rows) do
-		local x = GRID_X + (COLUMNS - utf8.len(letters)) * CELL_WIDTH / 2
+		local count = utf8.len(letters)
+		local width = math.min(CELL_WIDTH, math.floor(COLUMNS * CELL_WIDTH / count))
+		local x = GRID_X + (COLUMNS * CELL_WIDTH - count * width) / 2
 		for _, codepoint in utf8.codes(letters) do
 			local letter = utf8.char(codepoint)
 			if letter ~= " " then
-				addKey(cache, keys, { level = #rows + 1 - row, x = x, width = CELL_WIDTH, label = letter, text = letter })
+				addKey(cache, keys, { level = #rows + 1 - row, x = x, width = width, label = letter, text = letter })
 			end
-			x = x + CELL_WIDTH
+			x = x + width
 		end
 	end
 	for _, key in ipairs(cache.actions) do table.insert(keys, key) end
@@ -167,11 +168,7 @@ end
 function PdIme.useTable(language, words)
 	function language.read(typed) return typed end
 
-	function language.offer(typed)
-		local characters = {}
-		for _, codepoint in utf8.codes(words.characters[typed] or "") do table.insert(characters, utf8.char(codepoint)) end
-		return characters
-	end
+	function language.offer(typed) return words.characters[typed] or "" end
 
 	function language.leadsTo(typed, shows)
 		local characters, next = words.characters[typed], words.next[typed]
@@ -190,11 +187,14 @@ function PdIme.useTable(language, words)
 	end
 end
 
+-- Languages with the same characters share a font.
+local defaultFonts = {}
+
 ---@param language PdImeLanguage
 local function defaultFont(language)
 	local path = "pd-ime/fonts/" .. language.id
-	language.font = language.font or gfx.font.new(path)
-	return assert(language.font, 'pd-ime needs a font: import "' .. path .. '", or pass your own as font')
+	defaultFonts[path] = defaultFonts[path] or gfx.font.new(path)
+	return assert(defaultFonts[path], 'pd-ime needs a font: import "' .. path .. '", or pass your own as font')
 end
 
 ---A keyboard that covers the screen: call update and draw every frame until onDone. The D-pad, A, and B do everything; the crank only goes faster.
@@ -303,9 +303,9 @@ function PdIme:_check()
 		self.usable[key] = self:_leadsOn(key)
 		left = left - 1
 	end
-	while left > 0 and self.checked < #self.offered do
-		self.checked = self.checked + 1
-		local character = self.offered[self.checked]
+	while left > 0 and self.unchecked ~= "" do
+		local character = utf8.char(utf8.codepoint(self.unchecked))
+		self.unchecked = self.unchecked:sub(#character + 1)
 		if self.cache.shows(character) and self:_fits(self.text .. character) then table.insert(self.candidates, character) end
 		left = left - 1
 	end
@@ -315,15 +315,13 @@ end
 function PdIme:_refresh()
 	local language, typed = self.language, self.typed
 	self.shown = typed == "" and "" or language.read(typed)
-	self.candidates, self.offered, self.checked, self.pick = {}, {}, 0, nil
-	if self.page == "language" and language.offer and typed ~= "" then self.offered = language.offer(typed) end
+	self.candidates, self.unchecked, self.pick = {}, "", nil
+	if self.page == "language" and language.offer and typed ~= "" then self.unchecked = language.offer(typed) end
 	self.usable, self.unsure = {}, {}
 	local hasRoom = self:_fits(self.text .. (self.page == "language" and language.sample or "a"))
 	for _, key in ipairs(self.keys) do self.usable[key] = self:_canPress(key, hasRoom) end
 	-- With nothing typed, this waits for the next frame, because opening the keyboard is slow enough.
-	if typed ~= "" then
-		repeat self:_check() until #self.candidates > 0 or self.checked == #self.offered
-	end
+	if typed ~= "" then self:_check() end
 	self:_keepCursor()
 end
 
@@ -331,15 +329,20 @@ end
 function PdIme:_keepCursor()
 	if self.pick or self.usable[self.key] then return end
 	local nearest, distance
+	local x, level = self.key.x + self.key.width / 2, self.key.level
 	for _, key in ipairs(self.keys) do
 		if key.text and self.usable[key] then
-			local away = math.abs(key.x + key.width / 2 - self.key.x - self.key.width / 2) + math.abs(key.level - self.key.level) * CELL_WIDTH
+			local away = math.abs(key.x + key.width / 2 - x) + math.abs(key.level - level) * CELL_WIDTH
 			if not distance or away < distance then nearest, distance = key, away end
 		end
 	end
 	if nearest then
 		self.key = nearest
-	elseif #self.candidates > 0 then
+		return
+	end
+	-- No key leads on, so the cursor goes to the first character.
+	while #self.candidates == 0 and self.unchecked ~= "" do self:_check() end
+	if #self.candidates > 0 then
 		self.pick = 1
 	else
 		-- The text is full, or nothing can be typed at all.
@@ -576,7 +579,7 @@ end
 
 function PdIme:_drawCandidates()
 	local font, perPage = self.font, COLUMNS * self.candidateRows
-	local count = #self.candidates + #self.offered - self.checked
+	local count = #self.candidates + utf8.len(self.unchecked)
 	local page = math.ceil((self.pick or 1) / perPage)
 	for index = (page - 1) * perPage + 1, math.min(#self.candidates, page * perPage) do
 		local place = (index - 1) % perPage

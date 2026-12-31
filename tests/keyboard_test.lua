@@ -135,6 +135,32 @@ for frames = 0, 3 do
 end
 assert(early > 1, "the font is asked about r only after some frames")
 
+-- When nothing can follow, the cursor goes straight to a character, even if the font lacks the first ones.
+local rare = fake.font("pd-ime/fonts/zh-hans.fnt")
+for _, codepoint in ipairs({ utf8.codepoint(PdIme.zhHans.offer("yao"), 1, utf8.offset(PdIme.zhHans.offer("yao"), 13) - 1) }) do rare.widths[utf8.char(codepoint)] = nil end
+keyboard = open("", { font = rare })
+typing.type(keyboard, "ya")
+for _, key in ipairs(keyboard.keys) do if key.text == "o" then keyboard.key = key end end
+fake.pressed = "a"
+keyboard:update(0)
+fake.pressed = nil
+assert(keyboard.pick == 1 and #keyboard.candidates > 0, "in the same frame")
+
+-- Characters the font has not been asked about yet count for the number of pages.
+keyboard = open("")
+keyboard.typed = "yi"
+keyboard:_refresh()
+local function pages()
+	local label
+	fake.onDrawText = function(text) label = text:match("^1/%d+$") or label end
+	keyboard:draw()
+	fake.onDrawText = nil
+	return tonumber(label:sub(3))
+end
+local first = pages()
+typing.settle(keyboard)
+assert(first >= pages() and pages() > 5, "it starts with " .. first .. " pages")
+
 -- No limit, a huge one, and a font without the sample character all draw one line of places, not more.
 for _, config in ipairs({ { limit = math.huge }, { limit = 500 }, {} }) do
 	config.font = fake.font("pd-ime/fonts/zh-hans.fnt")

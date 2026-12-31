@@ -35,7 +35,7 @@ for codepoint = 0xAC00, 0xD7A3 do
 	local syllable = utf8.char(codepoint)
 	assert(join(keysOf(syllable)) == syllable, "cannot type " .. syllable)
 	assert(join(keysOf(syllable .. "이")) == syllable .. "이", "cannot type 이 after " .. syllable)
-	local font = ko.font or playdate.graphics.font.new("pd-ime/fonts/ko")
+	local font = playdate.graphics.font.new("pd-ime/fonts/ko")
 	assert(font:getTextWidth(syllable) > 0, "the font cannot show " .. syllable)
 end
 for _, text in ipairs({ "안녕하세요", "닭이", "달기", "깎아", "가까이", "없어", "괜찮아", "값을", "뷁", "의사", "ㅋㅋ", "ㅠㅠ", "ㅏㄱ" }) do
