@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Install Playdate SDK
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk"
+          curl -fsSL https://download.panic.com/playdate_sdk/Linux/PlaydateSDK-3.1.1.tar.gz | tar -xz --strip-components=1 -C "$RUNNER_TEMP/sdk"
+          echo "PLAYDATE_SDK_PATH=$RUNNER_TEMP/sdk" >> "$GITHUB_ENV"
+      - name: Run tests
+        run: make test LUA=lua5.4
+      - name: Check that each language ships alone
+        run: make packages
+      - name: Build the example
+        run: make example

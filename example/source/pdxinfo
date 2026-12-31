@@ -1,0 +1,6 @@
+name=pd-ime example
+author=mogita
+description=Type Chinese or Korean
+bundleID=com.mogita.pd-ime.example
+version=0.1.0
+buildNumber=1

@@ -1,0 +1,57 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow>=11"]
+# ///
+"""Make the default fonts in pd-ime/fonts from Fusion Pixel 12px, one per language with only what that language needs."""
+import re
+
+from PIL import Image
+
+from pinyin import table
+from sources import ROOT, fusion_pixel
+
+FONTS = ROOT / "pd-ime/fonts"
+CELL_WIDTH, CELL_HEIGHT, BASELINE, COLUMNS = 12, 14, 11, 85
+LATIN = "".join(map(chr, range(0x20, 0x7F)))
+SIGNS = "·，。、！？：；～…（）《》「」"
+CHARACTERS = {
+	"zh-hans": ("zh_hans", lambda: "".join(table().values()) + SIGNS),
+	"ko": ("ko", lambda: "".join(map(chr, range(0xAC00, 0xD7A4))) + "".join(map(chr, range(0x3131, 0x3164))) + SIGNS),
+}
+
+
+def glyphs(bdf, wanted):
+	for block in bdf.split("STARTCHAR ")[1:]:
+		character = chr(int(re.search(r"^ENCODING (\d+)", block, re.MULTILINE)[1]))
+		if character in wanted:
+			width, height, x, y = map(int, re.search(r"^BBX (\S+) (\S+) (\S+) (\S+)", block, re.MULTILINE).groups())
+			advance = int(re.search(r"^DWIDTH (\d+)", block, re.MULTILINE)[1])
+			rows = block.split("BITMAP\n")[1].split("ENDCHAR")[0].split()
+			yield character, advance, [
+				(x + column, BASELINE - y - height + row)
+				for row, bits in enumerate(rows)
+				for column in range(width)
+				if int(bits, 16) >> (len(bits) * 4 - 1 - column) & 1
+			]
+
+
+def main():
+	for language, (source, characters) in CHARACTERS.items():
+		wanted = set(LATIN + characters())
+		found = sorted(glyphs(fusion_pixel(f"fusion-pixel-12px-proportional-{source}.bdf"), wanted))
+		sheet = Image.new("LA", (COLUMNS * CELL_WIDTH, -(-len(found) // COLUMNS) * CELL_HEIGHT))
+		for index, (character, _, pixels) in enumerate(found):
+			left, top = index % COLUMNS * CELL_WIDTH, index // COLUMNS * CELL_HEIGHT
+			for x, y in pixels:
+				if not (0 <= x < CELL_WIDTH and 0 <= y < CELL_HEIGHT):
+					raise SystemExit(f"{character} does not fit its cell")
+				sheet.putpixel((left + x, top + y), (0, 255))
+		sheet.save(FONTS / f"{language}-table-{CELL_WIDTH}-{CELL_HEIGHT}.png", optimize=True)
+		lines = [f"{'space' if character == ' ' else character}\t{advance}" for character, advance, _ in found]
+		(FONTS / f"{language}.fnt").write_text("tracking=0\n" + "\n".join(lines) + "\n", encoding="utf-8")
+		print(f"{language}: {len(found)} characters, not in the source: {len(wanted) - len(found)}")
+
+
+if __name__ == "__main__":
+	main()
