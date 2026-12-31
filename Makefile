@@ -6,6 +6,7 @@ LUA ?= lua
 help:
 	@echo "  test     - Run the Lua tests (needs Lua 5.4)"
 	@echo "  packages - Check that a game only ships the language it imports, with its font (needs Lua 5.4 and the Playdate SDK)"
+	@echo "  zips     - Pack the downloads of a release into build/release and try each in an empty game (needs Lua 5.4 and the Playdate SDK)"
 	@echo "  example  - Build the example game to build/example.pdx"
 	@echo "  run      - Build the example and open it in Playdate Simulator (macOS)"
 	@echo "  data     - Make the tables in pd-ime/data again (needs Python 3)"
@@ -18,6 +19,11 @@ test:
 .PHONY: packages
 packages:
 	@PDC='$(PDC)' LUA='$(LUA)' sh tests/packages.sh
+
+.PHONY: zips
+zips:
+	@PDC='$(PDC)' sh tools/zips.sh
+	@PDC='$(PDC)' LUA='$(LUA)' sh tests/zips.sh
 
 .PHONY: example
 example:

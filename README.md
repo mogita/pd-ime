@@ -24,12 +24,22 @@ All five together add 498 KB with their fonts. Japanese is planned.
 
 ## Use it
 
-Put this repository next to your game's source folder, not inside it. Everything inside the source folder ships.
+Unzip your language into your game's source folder. There is nothing to set up, and `pdc` needs no flag.
 
 ```sh
-git submodule add https://github.com/mogita/pd-ime libs/pd-ime
-pdc -I libs/pd-ime source MyGame.pdx
+curl -LO https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip
+unzip pd-ime-zh-hans.zip -d source
 ```
+
+| Language | Download |
+| --- | --- |
+| Simplified Chinese | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| Traditional Chinese, zhuyin and pinyin | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| Korean | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| English | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| All of them | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
+
+For another mix, see [Pick your languages](#pick-your-languages). Then open the keyboard:
 
 ```lua
 import "pd-ime/zh-hans-pinyin"
@@ -57,7 +67,29 @@ function playdate.update()
 end
 ```
 
-`make run` opens a small example game with every method. All options are in [AGENTS.md](AGENTS.md#options).
+To try the keyboard first, open the example game with every method, [pd-ime-example.pdx.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-example.pdx.zip), in the Simulator or on your Playdate. All options are in [AGENTS.md](AGENTS.md#options).
+
+## Pick your languages
+
+Everything inside the source folder ships with your game, imported or not. So keep only what you import:
+
+- **Some languages:** unzip each of them into the same source folder. They share the keyboard and merge.
+
+	```sh
+	unzip -o pd-ime-zh-hans.zip -d source
+	unzip -o pd-ime-ko.zip -d source
+	```
+
+- **One method of a language:** delete the files of the other. For zhuyin without pinyin, delete `pd-ime/zh-hant-pinyin.lua` and `pd-ime/data/pinyin-hant.lua`.
+- **Your own font:** delete the fonts you do not import, but keep `pd-ime/fonts/interface`. See [Your own font](#your-own-font).
+- **A git submodule:** put the repository outside the source folder and name it to the compiler. Then only what you import ships, with nothing to delete, but copy the [license files](#license) yourself.
+
+	```sh
+	git submodule add https://github.com/mogita/pd-ime libs/pd-ime
+	pdc -I libs/pd-ime source MyGame.pdx
+	```
+
+To update, delete `source/pd-ime` and unzip the new version of all your languages. [CHANGELOG.md](CHANGELOG.md) says what changed. `PdIme.version` tells which one a game has.
 
 ## Several languages
 
@@ -83,6 +115,8 @@ Leave out the `pd-ime/fonts/...` lines and pass your font:
 PdIme.new({ font = playdate.graphics.font.new("fonts/my-font"), onDone = done })
 ```
 
+Also delete the files of those fonts from `source/pd-ime/fonts`, or they ship unused. Keep the three files of `interface`.
+
 Fonts up to 22 px high fit the keys. Words that are too wide for their place show in a small default font, if it has every letter. Languages your font lacks are not in the list, and the keyboard never starts with one. Korean needs a font with all 11,172 syllables, because a syllable passes through others while it is typed. Zhuyin needs the letters ㄅ to ㄩ and the marks ˊ ˇ ˋ ˙.
 
 ## Contribute
@@ -91,8 +125,9 @@ Fonts up to 22 px high fit the keys. Words that are too wide for their place sho
 
 ## License
 
-The code is under the [MIT license](LICENSE). The data and fonts keep their own licenses. Ship these files with your game:
+The code is under the [MIT license](LICENSE). The data and fonts keep their own licenses. Each download has the right files in `pd-ime/licenses`, and they ship with your game by themselves, so leave them there. With a git submodule, copy these into your source folder:
 
+- [LICENSE](LICENSE) always
 - [licenses/pinyin.txt](licenses/pinyin.txt) with Simplified Chinese
 - [licenses/zhuyin.txt](licenses/zhuyin.txt) with Traditional Chinese, zhuyin or pinyin
 - [licenses/fusion-pixel.txt](licenses/fusion-pixel.txt) always, because the list of methods brings a small font

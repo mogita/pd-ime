@@ -4,18 +4,26 @@ pd-ime is a keyboard for Playdate games, written in Lua. Part 1 is for putting i
 
 ## Part 1: put it into a game
 
-1. Place this repository outside the game's source folder, for example in `libs/pd-ime`. The compiler ships everything inside the source folder, used or not.
-2. Add `-I libs/pd-ime` to the game's `pdc` command. Imports then start with `pd-ime/`.
-3. Import the input methods and their fonts in `main.lua`. Import only what the game needs. The order of the imports is the order of the list that players see.
+1. Unzip the languages of the game into its source folder. Each zip holds one folder, `pd-ime`, and several zips merge into it. Use zips of the same release.
 
-	| Method | Imports | `id` | License files |
+	```sh
+	for language in zh-hans ko; do # any of zh-hans, zh-hant, ko, en; or only: all
+		curl -fLO "https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-$language.zip"
+		unzip -qo "pd-ime-$language.zip" -d source
+	done
+	```
+
+2. Import the input methods and their fonts in `main.lua`. The order of the imports is the order of the list that players see.
+
+	| Method | Zip | Imports | `id` |
 	| --- | --- | --- | --- |
-	| Simplified Chinese, pinyin | `pd-ime/zh-hans-pinyin`, `pd-ime/fonts/zh-hans` | `zh-hans-pinyin` | `pinyin.txt`, `fusion-pixel.txt` |
-	| Traditional Chinese, zhuyin | `pd-ime/zh-hant-zhuyin`, `pd-ime/fonts/zh-hant` | `zh-hant-zhuyin` | `zhuyin.txt`, `fusion-pixel.txt` |
-	| Traditional Chinese, pinyin | `pd-ime/zh-hant-pinyin`, `pd-ime/fonts/zh-hant` | `zh-hant-pinyin` | `zhuyin.txt`, `fusion-pixel.txt` |
-	| Korean, two-set | `pd-ime/ko-2set`, `pd-ime/fonts/ko` | `ko-2set` | `fusion-pixel.txt` |
-	| English | `pd-ime/en` | `en` | `fusion-pixel.txt` |
+	| Simplified Chinese, pinyin | `zh-hans` | `pd-ime/zh-hans-pinyin`, `pd-ime/fonts/zh-hans` | `zh-hans-pinyin` |
+	| Traditional Chinese, zhuyin | `zh-hant` | `pd-ime/zh-hant-zhuyin`, `pd-ime/fonts/zh-hant` | `zh-hant-zhuyin` |
+	| Traditional Chinese, pinyin | `zh-hant` | `pd-ime/zh-hant-pinyin`, `pd-ime/fonts/zh-hant` | `zh-hant-pinyin` |
+	| Korean, two-set | `ko` | `pd-ime/ko-2set`, `pd-ime/fonts/ko` | `ko-2set` |
+	| English | `en` | `pd-ime/en` | `en` |
 
+3. Delete what the game does not import, because the compiler ships everything inside the source folder, used or not. See [Only what the game needs](#only-what-the-game-needs).
 4. Open the keyboard, then update and draw it every frame. This is a complete `main.lua`:
 
 	```lua
@@ -56,9 +64,24 @@ pd-ime is a keyboard for Playdate games, written in Lua. Part 1 is for putting i
 
 	The keyboard covers the screen and reads all buttons. Nothing else may read buttons or draw while it is open. The game's drawing settings, such as the draw offset, stay as they are.
 5. In a game with several languages, call `PdIme.setInterface` with the language of the game, at the start and whenever the player changes it. See [Several languages](#several-languages).
-6. Copy the license files from `licenses/` into the game's source folder, for example to `source/licenses/`, so they ship with the game.
+6. Leave `pd-ime/licenses` in the source folder. The compiler puts it into the game, which the licenses of the data and fonts ask for.
 
 `example/source/main.lua` is a small game with every method.
+
+### Only what the game needs
+
+| The game | In `source/pd-ime` |
+| --- | --- |
+| Has some of the languages | Unzip only those. Do not start from `all`. |
+| Has zhuyin without pinyin | Delete `zh-hant-pinyin.lua` and `data/pinyin-hant.lua` |
+| Has Traditional Chinese pinyin without zhuyin | Delete `zh-hant-zhuyin.lua` and `data/zhuyin.lua` |
+| Passes its own `font` | Delete the `.lua`, `.fnt`, and `.png` of each language in `fonts/`. Keep `fonts/interface` with all three. |
+
+Never delete `keyboard.lua`, `interface.lua`, or `fonts/interface.*`: every method needs them.
+
+**With a git submodule instead of zips:** put this repository outside the source folder, for example in `libs/pd-ime`, and add `-I libs/pd-ime` to the game's `pdc` command. The imports stay the same, and only what is imported ships. Copy `LICENSE` and the matching files from `licenses/` into the source folder: `fusion-pixel.txt` always, `pinyin.txt` with Simplified Chinese, `zhuyin.txt` with Traditional Chinese.
+
+**To update:** read [CHANGELOG.md](CHANGELOG.md) from the version in `PdIme.version` on, delete `source/pd-ime`, and do steps 1 to 3 again.
 
 ### Several languages
 
@@ -93,8 +116,8 @@ To change the font, remove the `pd-ime/fonts/...` imports and pass `font`. Nothi
 
 ### Check the result
 
-1. The game builds. The output folder must exist: `mkdir -p build && pdc -I libs/pd-ime source build/Game.pdx`
-2. Only the chosen methods are inside, next to `keyboard`, `interface`, and `fonts/interface`: `LC_ALL=C grep -a -o 'pd-ime/[a-z0-9/-]*' build/Game.pdx/main.pdz | sort -u`
+1. The game builds. The output folder must exist: `mkdir -p build && pdc source build/Game.pdx`
+2. Only the chosen methods are inside, next to `keyboard`, `interface`, and `fonts/interface`: `LC_ALL=C grep -a -o 'pd-ime/[a-z0-9/-]*' build/Game.pdx/main.pdz | sort -u`. Nothing ships unused: `find build/Game.pdx/pd-ime -type f ! -path '*/licenses/*'` prints no file. The empty folders `data` and `fonts` may stay. With a git submodule, `pd-ime` is not there at all.
 3. Text can be typed. Copy the source folder, give the copy its own `bundleID`, and add this to the end of its `main.lua`. It presses the buttons itself. `keyboard` is the variable from step 4.
 
 	```lua
@@ -195,6 +218,12 @@ To change the font, remove the `pd-ime/fonts/...` imports and pass `font`. Nothi
 
 To add an interface language, add its words to `pd-ime/interface.lua`, and `names` and `hints` to every method. Then run `make fonts`.
 
+### Make a release
+
+1. Set `PdIme.version` in `pd-ime/keyboard.lua` and add a `## <version>` section to `CHANGELOG.md`. If a game has to change something, say what. Renaming or removing anything in part 1 needs a new minor version before 1.0.0, and a new major version after.
+2. Run `make zips`. It packs the downloads and tries each in an empty game. The method files say what belongs into which zip, so a new language gets its own without changes in `tools/zips.sh`. Add it to the tables in `README.md` and in part 1.
+3. When that is merged, tag the commit on `main` with `v` and the version, and push the tag. GitHub runs all tests again and publishes the zips, the example game, and the section from `CHANGELOG.md`. It publishes nothing if a test fails or the tag and `PdIme.version` differ.
+
 ### Rules
 
 - The D-pad, A, and B must be enough for everything. The crank is a bonus.
@@ -208,5 +237,6 @@ To add an interface language, add its words to `pd-ime/interface.lua`, and `name
 ```sh
 make test       # Lua 5.4; LUA=lua5.4 picks another command
 make packages   # Lua 5.4 and Playdate SDK; each method must ship alone, with its font
+make zips       # the same; packs the downloads and tries each in an empty game
 make example    # builds the example game
 ```

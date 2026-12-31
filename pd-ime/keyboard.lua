@@ -125,6 +125,7 @@ local LATIN_PAGES <const> = {
 ---@field unplaced string Characters of the title and the text that still need their font
 PdIme = {}
 PdIme.__index = PdIme
+PdIme.version = "0.1.0"
 
 ---The imported methods, in the order of the list. Each is also there under its id.
 ---@type table<number|string, PdImeMethod>

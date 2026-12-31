@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -25,5 +26,34 @@ jobs:
         run: make test LUA=lua5.4
       - name: Check that each method ships alone
         run: make packages
+      - name: Try every download in an empty game
+        run: make zips
       - name: Build the example
         run: make example
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: build/release
+          if-no-files-found: error
+
+  # A tag such as v0.1.0 publishes what the tests above have built and tried.
+  release:
+    needs: tests
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: build/release
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -qxF "PdIme.version = \"${GITHUB_REF_NAME#v}\"" pd-ime/keyboard.lua || { echo "The tag and PdIme.version differ"; exit 1; }
+          sh tools/notes.sh > build/notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "pd-ime ${GITHUB_REF_NAME#v}" --notes-file build/notes.md build/release/*
