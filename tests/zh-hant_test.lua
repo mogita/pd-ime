@@ -1,9 +1,9 @@
 local fake, typing = ...
-typing.proveTable(PdIme.zhHant, "pd-ime/data/zhuyin.lua")
-typing.proveTable(PdIme.zhHantPinyin, "pd-ime/data/pinyin-hant.lua")
+typing.proveTable("zh-hant-zhuyin", "pd-ime/data/zhuyin.lua")
+typing.proveTable("zh-hant-pinyin", "pd-ime/data/pinyin-hant.lua")
 
 -- Every zhuyin letter and tone has a key, and the row of eleven stays inside the frame.
-local keyboard = PdIme.new({ language = PdIme.zhHant, onDone = function() end })
+local keyboard = PdIme.new({ method = "zh-hant-zhuyin", onDone = function() end })
 local keys = {}
 for _, key in ipairs(keyboard.keys) do
 	keys[key.text or ""] = true
@@ -21,7 +21,7 @@ typing.choose(keyboard, "劍")
 local presses = typing.type(keyboard, "ㄌㄨㄥ", "龍")
 assert(keyboard.text == "劍龍" and presses <= 25, "龍 takes " .. presses .. " presses")
 
-keyboard = PdIme.new({ language = PdIme.zhHantPinyin, onDone = function() end })
+keyboard = PdIme.new({ method = "zh-hant-pinyin", onDone = function() end })
 presses = typing.type(keyboard, "jian", "劍")
 assert(presses <= 25, "劍 takes " .. presses .. " presses")
 typing.type(keyboard, "lv", "綠")
@@ -33,6 +33,6 @@ playdate.graphics.font.new = function(path)
 	loaded = loaded + 1
 	return new(path)
 end
-for _, language in ipairs({ PdIme.zhHant, PdIme.zhHantPinyin }) do assert(PdIme.new({ language = language, onDone = function() end }).font == fake.fonts["pd-ime/fonts/zh-hant"]) end
+for _, id in ipairs({ "zh-hant-zhuyin", "zh-hant-pinyin" }) do assert(PdIme.new({ method = id, onDone = function() end }).font == fake.fonts["pd-ime/fonts/zh-hant"]) end
 assert(loaded == 0, "the font was loaded before")
 playdate.graphics.font.new = new

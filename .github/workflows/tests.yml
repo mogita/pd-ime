@@ -23,7 +23,7 @@ jobs:
           echo "PLAYDATE_SDK_PATH=$RUNNER_TEMP/sdk" >> "$GITHUB_ENV"
       - name: Run tests
         run: make test LUA=lua5.4
-      - name: Check that each language ships alone
+      - name: Check that each method ships alone
         run: make packages
       - name: Build the example
         run: make example

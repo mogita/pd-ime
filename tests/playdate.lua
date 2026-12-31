@@ -14,12 +14,13 @@ function fake.font(path)
 	function font:getTextWidth(text)
 		local width = 0
 		for _, codepoint in utf8.codes(text) do width = width + (widths[utf8.char(codepoint)] or widths[REPLACEMENT] or 0) end
-		return width
+		-- The letter spacing of the game counts between characters, in every font.
+		return width + math.max(0, utf8.len(text) - 1) * tonumber(fake.state.tracking or 0)
 	end
 	function font:getHeight() return 14 end
 	-- A picture remembers what was drawn on it.
-	function font:drawText(text)
-		if fake.onDrawText and not fake.picture then fake.onDrawText(text) end
+	function font:drawText(text, x, y)
+		if fake.onDrawText and not fake.picture then fake.onDrawText(text, font, x, y) end
 		if fake.picture then fake.picture.drawn = widths[text] and text or widths[REPLACEMENT] and REPLACEMENT or "" end
 	end
 	return font
@@ -43,6 +44,8 @@ local graphics = setmetatable({
 	setStrokeLocation = set("stroke"),
 	setImageDrawMode = set("mode"),
 	setColor = set("color"),
+	setFontTracking = set("tracking"),
+	getFontTracking = function() return tonumber(fake.state.tracking or 0) end,
 	kDrawModeCopy = "copy",
 	kDrawModeInverted = "inverted",
 	kDrawModeFillBlack = "black",
@@ -51,7 +54,10 @@ local graphics = setmetatable({
 	kColorWhite = "white",
 	kStrokeCentered = "centered",
 	kStrokeOutside = "outside",
-	drawLine = function() fake.lines = (fake.lines or 0) + 1 end,
+	drawLine = function(...)
+		fake.lines = (fake.lines or 0) + 1
+		if fake.onDrawLine then fake.onDrawLine(...) end
+	end,
 	image = {
 		new = function() return { clear = function() end, setMaskImage = function(self, mask) self.drawn = mask.drawn end } end,
 	},

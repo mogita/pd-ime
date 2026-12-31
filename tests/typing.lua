@@ -58,11 +58,12 @@ function typing.type(keyboard, keys, character)
 	return presses + (character and typing.choose(keyboard, character) or 0)
 end
 
----Proves that every character of the font can be typed, for a language that looks characters up in a table.
+---Proves that every character of the font can be typed, for a method that looks characters up in a table.
+---@param id string
 ---@param path string The table
-function typing.proveTable(language, path)
+function typing.proveTable(id, path)
 	local words = dofile(path).characters
-	local font = playdate.graphics.font.new("pd-ime/fonts/" .. language.id)
+	local font = playdate.graphics.font.new("pd-ime/fonts/" .. PdIme.methods[id].font)
 	local typable, prefixes, following = {}, { [""] = true }, {}
 	for syllable, characters in pairs(words) do
 		assert(utf8.len(syllable) <= 6, "a long syllable: " .. syllable)
@@ -90,7 +91,7 @@ function typing.proveTable(language, path)
 	end
 
 	-- After any start of a syllable, the D-pad alone reaches every letter that can follow and every character on offer. Together they are every character of the font.
-	local keyboard = PdIme.new({ language = language, onDone = function() end })
+	local keyboard = PdIme.new({ method = id, onDone = function() end })
 	local offered = {}
 	for prefix in pairs(prefixes) do
 		keyboard.typed = prefix

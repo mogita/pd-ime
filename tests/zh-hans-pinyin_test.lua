@@ -1,7 +1,7 @@
 local _, typing = ...
-typing.proveTable(PdIme.zhHans, "pd-ime/data/pinyin.lua")
+typing.proveTable("zh-hans-pinyin", "pd-ime/data/pinyin.lua")
 
-local keyboard = PdIme.new({ language = PdIme.zhHans, onDone = function() end })
+local keyboard = PdIme.new({ method = "zh-hans-pinyin", onDone = function() end })
 local presses = typing.type(keyboard, "jian", "剑")
 assert(keyboard.text == "剑" and keyboard.typed == "" and presses <= 20, "剑 takes " .. presses .. " presses")
 typing.type(keyboard, "lv", "绿")

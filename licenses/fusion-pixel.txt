@@ -1,4 +1,4 @@
-The fonts in pd-ime/fonts are cut from Fusion Pixel 12px, release 2026.11.10, by tools/fonts.py. Games that ship one of them include this file.
+The fonts in pd-ime/fonts are cut from Fusion Pixel 12px, release 2026.11.10, by tools/fonts.py. Every game with pd-ime ships at least the small one for the list of methods, so it includes this file.
 
 Fusion Pixel Font
 https://github.com/TakWolf/fusion-pixel-font

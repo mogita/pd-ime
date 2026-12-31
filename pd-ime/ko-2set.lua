@@ -1,13 +1,17 @@
 import "pd-ime/keyboard"
 
 ---Korean on the standard keyboard with two sets of letters. The letters join into syllables by a fixed rule, so there is nothing to pick.
----@type PdImeLanguage
-PdIme.ko = {
-	id = "ko",
+---@type PdImeMethod
+local method = {
+	id = "ko-2set",
+	language = "ko",
+	font = "ko",
+	key = "한글",
+	name = "한국어 · 두벌식",
+	names = { ["en"] = "Korean (2-set)", ["zh-Hans"] = "韩语（标准键盘）", ["zh-Hant"] = "韓語（標準鍵盤）", ["ja"] = "韓国語（2ボル式）" },
 	sample = "한",
 	-- Double letters, which need Shift on a computer, sit above their single ones.
 	rows = { "ㅃㅉㄸㄲㅆ   ㅒㅖ", "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ" },
-	labels = { page = "한글", space = "공백", cancel = "취소", accept = "확인", delete = "지우기" },
 	direct = true,
 }
 
@@ -43,7 +47,7 @@ local function syllable(lead, vowel, tail)
 end
 
 ---@param typed string
-function PdIme.ko.read(typed)
+function method.read(typed)
 	local done, rest, lead, vowel, tail = "", "", nil, nil, nil
 	-- The end of the syllable without the letter typed last
 	local shorterTail, lastLetter
@@ -71,3 +75,5 @@ function PdIme.ko.read(typed)
 	end
 	return syllable(lead, vowel, tail), done, rest
 end
+
+PdIme.addMethod(method)

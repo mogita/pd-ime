@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow>=11"]
 # ///
-"""Make the default fonts in pd-ime/fonts from Fusion Pixel 12px, one per language with only what that language needs."""
+"""Make the default fonts in pd-ime/fonts from Fusion Pixel 12px, one per language with only what that language needs, and one for the keyboard's own words."""
 import re
 
 from PIL import Image
@@ -23,7 +23,18 @@ MARKS = {
 	"ˋ": ("#....", ".#...", "..#..", "...#.", "....#"),
 	"˙": ("", "##", "##"),
 }
+
+
+def interface():
+	"""What the keyboard says itself: its words, and the names and hints of all methods. They are in Lua, one field per line."""
+	words = (ROOT / "pd-ime/interface.lua").read_text(encoding="utf-8").split("return", 1)[1]
+	for path in sorted((ROOT / "pd-ime").glob("*.lua")):
+		words += "".join(re.findall(r"^\t(?:key|name|names|hints) = .*", path.read_text(encoding="utf-8"), re.MULTILINE))
+	return "".join(character for character in words if character.isprintable())
+
+
 CHARACTERS = {
+	"interface": ("zh_hans", interface),
 	"zh-hans": ("zh_hans", lambda: "".join(table().values()) + SIGNS),
 	"zh-hant": ("zh_hant", lambda: "".join(syllable + characters for syllable, characters in traditional.tables()[0].items()) + SIGNS),
 	"ko": ("ko", lambda: "".join(map(chr, range(0xAC00, 0xD7A4))) + "".join(map(chr, range(0x3131, 0x3164))) + SIGNS),

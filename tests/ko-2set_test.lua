@@ -1,5 +1,5 @@
 local _, typing = ...
-local ko = PdIme.ko
+local ko = PdIme.methods["ko-2set"]
 
 -- The keys of a syllable, taken apart by Unicode's rule and then by what the keyboard has
 local LEADS <const> = { "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ" }
@@ -43,7 +43,7 @@ for _, text in ipairs({ "안녕하세요", "닭이", "달기", "깎아", "가까
 end
 
 local result
-local keyboard = PdIme.new({ language = ko, limit = 7, onDone = function(text) result = text end })
+local keyboard = PdIme.new({ method = "ko-2set", maxLength = 7, onDone = function(text) result = text end })
 local presses = typing.type(keyboard, keysOf("홍길동"))
 assert(keyboard.text .. keyboard.shown == "홍길동" and presses <= 40, "홍길동 takes " .. presses .. " presses")
 
@@ -68,7 +68,7 @@ typing.choose(keyboard, "확인")
 assert(result == "홍금 보7검", "accepting keeps the syllable in progress: " .. tostring(result))
 
 -- A letter may not split a full text into one syllable too many.
-keyboard = PdIme.new({ language = ko, limit = 1, onDone = function(text) result = text end })
+keyboard = PdIme.new({ method = "ko-2set", maxLength = 1, onDone = function(text) result = text end })
 typing.type(keyboard, keysOf("한"))
 local reached = {}
 for place in pairs(typing.places(keyboard)) do

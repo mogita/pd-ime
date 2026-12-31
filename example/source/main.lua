@@ -1,33 +1,42 @@
-import "pd-ime/zh-hans"
+import "pd-ime/zh-hans-pinyin"
 import "pd-ime/fonts/zh-hans"
-import "pd-ime/zh-hant"
+import "pd-ime/zh-hant-zhuyin"
+import "pd-ime/zh-hant-pinyin"
 import "pd-ime/fonts/zh-hant"
-import "pd-ime/ko"
+import "pd-ime/ko-2set"
 import "pd-ime/fonts/ko"
+import "pd-ime/en"
 
 local gfx <const> = playdate.graphics
 
-local LANGUAGES <const> = { { PdIme.zhHans, "简体名字" }, { PdIme.zhHant, "繁體名字" }, { PdIme.ko, "이름" } }
-local names = { "", "", "" }
+-- What a game would translate itself. Up and down stand for its language setting.
+local LANGUAGES <const> = {
+	{ "en", "Name", "Ⓐ Type" },
+	{ "zh-Hans", "名字", "Ⓐ" },
+	{ "zh-Hant", "名字", "Ⓐ" },
+	{ "ko", "이름", "Ⓐ" },
+}
 local selected = 1
+local name = ""
+-- The method the player used last. A real game saves it.
+---@type string?
+local method
 ---@type PdIme?
 local keyboard
 
-local function open()
-	local language, title = table.unpack(LANGUAGES[selected])
+local function askName()
 	keyboard = PdIme.new({
-		language = language,
-		title = title,
-		text = names[selected],
-		limit = 8,
+		method = method,
+		title = LANGUAGES[selected][2],
+		text = name,
+		maxLength = 8,
+		onSwitch = function(id) method = id end,
 		onDone = function(text)
-			names[selected] = text or names[selected]
+			name = text or name
 			keyboard = nil
 		end,
 	})
 end
-
-local fonts = { gfx.font.new("pd-ime/fonts/zh-hans"), gfx.font.new("pd-ime/fonts/zh-hant"), gfx.font.new("pd-ime/fonts/ko") }
 
 function playdate.update()
 	if keyboard then
@@ -36,14 +45,18 @@ function playdate.update()
 		if keyboard then keyboard:draw() end
 		return
 	end
+	local before = selected
 	if playdate.buttonJustPressed(playdate.kButtonUp) then selected = math.max(1, selected - 1) end
 	if playdate.buttonJustPressed(playdate.kButtonDown) then selected = math.min(#LANGUAGES, selected + 1) end
-	if playdate.buttonJustPressed(playdate.kButtonA) then open() end
+	if selected ~= before then PdIme.setInterface(LANGUAGES[selected][1]) end
+	if playdate.buttonJustPressed(playdate.kButtonA) then askName() end
 	gfx.clear()
-	for index, font in ipairs(fonts) do
-		local y = 40 + index * 40
+	for index, language in ipairs(LANGUAGES) do
+		local y = 20 + index * 40
 		if index == selected then gfx.fillTriangle(40, y, 40, y + 12, 48, y + 6) end
-		font:drawText(LANGUAGES[index][2] .. ": " .. names[index], 60, y)
+		PdIme.drawText(language[2] .. ": " .. name, 60, y)
 	end
-	gfx.getSystemFont():drawText("Ⓐ type", 300, 210)
+	gfx.getSystemFont():drawText(LANGUAGES[selected][3], 300, 210)
 end
+
+PdIme.setInterface(LANGUAGES[selected][1])
