@@ -76,6 +76,6 @@ For a new one, add `README.<language tag>.md`, link to it at the top of the othe
 
 ## Make a release
 
-1. Set `PdIme.version` in `pd-ime/keyboard.lua`, and the same version and a higher build number in `example/source/pdxinfo`. Add a `## <version>` section to `CHANGELOG.md`. If games have to change something, say what. Until 1.0.0, renaming or removing something needs a new minor version. After that, a new major version.
+1. Set `PdIme.version` in `pd-ime/keyboard.lua`, and the same version and a higher build number in `example/source/pdxinfo`. In `CHANGELOG.md`, turn `## Unreleased` into `## <version>`. If games have to change something, say what. Until 1.0.0, renaming or removing something needs a new minor version. After that, a new major version.
 2. Run `make zips`. A new language gets its own zip without changes to the script.
 3. When that is merged, tag the commit on `main` with `v` and the version, and push the tag. GitHub runs all tests again and publishes the zips, the example, and the changelog section. If a test fails, it publishes nothing.

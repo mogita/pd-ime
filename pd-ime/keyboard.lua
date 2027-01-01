@@ -52,6 +52,8 @@ end
 
 local REPEAT_DELAY <const>, REPEAT_INTERVAL <const> = 10, 3
 local CRANK_STEP <const> = 24
+-- Frames that the caret shows, and then hides: half a second each at 30 frames per second
+local BLINK <const> = 15
 -- Asking a font for a character is slow on the device, so keys and characters are checked a few per frame.
 local CHECKS_PER_FRAME <const> = 10
 
@@ -110,7 +112,11 @@ local LATIN_PAGES <const> = {
 ---@field height number?
 
 ---@class PdIme
----@field text string What has been typed so far
+---@field text string What has been typed so far, up to the cursor
+---@field after string What stands after the cursor
+---@field inText boolean The cursor is in the text, and not on a key or a character
+---@field opened boolean? There has been an update, so the keys show
+---@field blink number Counts the frames while the caret blinks. At 0, it has just moved.
 ---@field typed string Keys of the unfinished character
 ---@field shown string How the unfinished character looks
 ---@field whole string As much of it as is text already and fits
@@ -427,6 +433,9 @@ function PdIme.new(config)
 		mixes = not config.font and #PdIme.methods > 1,
 		title = config.title or "",
 		text = config.text or "",
+		after = "",
+		inText = false,
+		blink = 0,
 		layout = layoutFor(config.width or 400, config.height or 240),
 		minLength = config.minLength or 1,
 		maxLength = config.maxLength,
@@ -520,10 +529,17 @@ function PdIme:_open(page)
 	self:_refresh()
 end
 
----@param text string
+---What the game gets if the player accepts. It never starts with a space, but until then, one behind a deleted first word stays for the next word.
+---@return string
+function PdIme:_result()
+	return (self.text .. self.whole .. self.after):match("^ *(.*)$")
+end
+
+---Whether there is room for more at the cursor.
+---@param more string
 ---@return boolean
-function PdIme:_fits(text)
-	return self.measure(text) <= self.maxLength
+function PdIme:_fits(more)
+	return self.measure(self.text .. more .. self.after) <= self.maxLength
 end
 
 local function always() return true end
@@ -540,7 +556,7 @@ function PdIme:_canPress(key, hasRoom)
 		if not follows then
 			local shown, done, _, least = method.read(typed .. key.text)
 			if not shown then return false end
-			if self:_fits(self.text .. (done or "") .. (least or shown)) then return true end
+			if self:_fits((done or "") .. (least or shown)) then return true end
 			if not self.beyond or not method.leadsTo(typed .. key.text, always) then return false end
 		end
 		-- It has no room as text, but it is on the way to a character.
@@ -550,9 +566,11 @@ function PdIme:_canPress(key, hasRoom)
 	if key.page and key.page ~= self.page then return true end
 	if not key.action then return key.list == true end
 	if key.action == "cancel" then return true end
-	local text, finished = self.text .. self.whole, self.whole == self.shown
-	if key.action == "space" then return finished and text ~= "" and self:_fits(text .. " ") end
-	return finished and self.measure(text) >= self.minLength and (text == "" or text:find("%S") ~= nil)
+	if self.whole ~= self.shown then return false end
+	local text = self.text .. self.whole
+	if key.action == "space" then return text:find("%S") ~= nil and self:_fits(self.whole .. " ") end
+	text = text .. self.after
+	return self.measure(self:_result()) >= self.minLength and (text == "" or text:find("%S") ~= nil)
 end
 
 ---What a letter or digit leads to
@@ -576,7 +594,7 @@ function PdIme:_leadsOn(key, guess)
 			leads[typed] = leadsTo(typed, self.cache.shows) or false
 		end
 	end
-	return leads[typed] and self:_fits(self.text .. leads[typed])
+	return leads[typed] and self:_fits(leads[typed])
 end
 
 ---Takes back the keys that only lead to characters which the font lacks or which do not fit either. That can take hundreds of questions, so it pauses after each.
@@ -584,7 +602,7 @@ function PdIme:_searchHopes()
 	local method, typed = self.method, self.typed
 	local function suits(character)
 		coroutine.yield()
-		return self.cache.shows(character) and self:_fits(self.text .. character)
+		return self.cache.shows(character) and self:_fits(character)
 	end
 	for _, key in ipairs(self.hopes) do self.usable[key] = method.leadsTo(typed .. key.text, suits) ~= nil end
 	return true
@@ -631,7 +649,7 @@ function PdIme:_check(asked)
 	while left > 0 and self.unchecked ~= "" do
 		local character = utf8.char(utf8.codepoint(self.unchecked))
 		self.unchecked = self.unchecked:sub(#character + 1)
-		if self.cache.shows(character) and self:_fits(self.text .. character) then table.insert(self.candidates, character) end
+		if self.cache.shows(character) and self:_fits(character) then table.insert(self.candidates, character) end
 		left = left - 1
 	end
 	while left > 0 and self.search do
@@ -682,7 +700,7 @@ function PdIme:_offerLong(texts)
 	for _, text in ipairs(texts) do
 		local width = font:getTextWidth(text)
 		local span, left = math.ceil((width + GAP) / cell), COLUMNS - self.firstPlace % COLUMNS
-		if span <= COLUMNS and showsAll(font, text) and self:_fits(self.text .. text) then
+		if span <= COLUMNS and showsAll(font, text) and self:_fits(text) then
 			local place = self.firstPlace + (span > left and left or 0)
 			table.insert(self.candidates, text)
 			table.insert(self.long, { place = place, span = span, x = math.floor((span * cell - width) / 2) })
@@ -699,7 +717,7 @@ function PdIme:_refresh()
 	if typed ~= "" then
 		local shown, _, _, least = method.read(typed)
 		local whole = not method.direct and "" or least and shown:gsub("[a-z]+$", "") or shown
-		self.shown, self.whole = shown, self:_fits(self.text .. whole) and whole or ""
+		self.shown, self.whole = shown, self:_fits(whole) and whole or ""
 	end
 	self.candidates, self.unchecked, self.pick, self.long, self.firstPlace = {}, "", nil, {}, 0
 	if self.page == "method" and method.offer and typed ~= "" then
@@ -708,10 +726,10 @@ function PdIme:_refresh()
 		if texts then self:_offerLong(texts) end
 	end
 	self.usable, self.unsure, self.hopes, self.search = {}, {}, {}, nil
-	local hasRoom = self:_fits(self.text .. (self.page == "method" and method.sample or "a"))
+	local hasRoom = self:_fits(self.page == "method" and method.sample or "a")
 	-- What has no room as text may still become a character, if the font has any.
 	self.beyond = typed ~= "" and hasRoom and self.page == "method" and method.common ~= nil and self:_showsAny(method.common)
-	self.following = self.beyond and method.follow and not self:_fits(self.text .. self.shown .. method.sample) and method.follow(typed) or nil
+	self.following = self.beyond and method.follow and not self:_fits(self.shown .. method.sample) and method.follow(typed) or nil
 	for _, key in ipairs(self.keys) do self.usable[key] = self:_canPress(key, hasRoom) end
 	-- All this waits for the next frame if this one has enough to do: when the keyboard opens with nothing typed, and where keys may outgrow the room.
 	if typed ~= "" and not self.beyond then self:_check(#self.long) end
@@ -764,6 +782,10 @@ function PdIme:_switch(method)
 end
 
 function PdIme:_press()
+	if self.inText then
+		self:_moveDown(1)
+		return
+	end
 	-- This press may be faster than the font.
 	while #self.unsure > 0 do self:_check() end
 	if not self.pick and not self.usable[self.key] then
@@ -776,7 +798,7 @@ function PdIme:_press()
 		self.typed = ""
 	elseif key.action == "accept" or key.action == "cancel" then
 		self:_settle()
-		self.onDone(key.action == "accept" and self.text or nil)
+		self.onDone(key.action == "accept" and self:_result() or nil)
 		return
 	elseif key.action == "space" then
 		self:_settle()
@@ -814,14 +836,17 @@ end
 
 ---@param first boolean Pressed just now, not held
 function PdIme:_delete(first)
+	self.blink = 0
 	if self.typed ~= "" then
 		self.typed = withoutLast(self.typed)
 	elseif self.text ~= "" then
 		self.text = withoutLast(self.text)
 	else
-		if first then self.onDone(nil) end
+		if first and self.after == "" then self.onDone(nil) end
 		return
 	end
+	-- Spaces alone are no text, and without text there is no place for a cursor.
+	if not (self.text .. self.typed .. self.after):find("%S") then self.text, self.after, self.inText = "", "", false end
 	self:_refresh()
 end
 
@@ -883,8 +908,10 @@ end
 
 ---@param step number
 function PdIme:_moveDown(step)
-	local x
-	if self.pick then
+	local x = self.key.x + self.key.width / 2
+	if self.inText then
+		self.inText = false
+	elseif self.pick then
 		local place, span = self:_placeOf(self.pick)
 		local row = math.floor(place / COLUMNS) + step
 		if row <= math.floor(self:_placeOf(#self.candidates) / COLUMNS) then
@@ -893,7 +920,6 @@ function PdIme:_moveDown(step)
 		end
 		x = self.candidatesX + (place % COLUMNS + span / 2) * self.layout.cell
 	else
-		x = self.key.x + self.key.width / 2
 		local key = self:_closest(self.key.level - step, step, x)
 		if key then
 			self.key = key
@@ -903,8 +929,28 @@ function PdIme:_moveDown(step)
 			self.pick = 1
 			return
 		end
+		-- The text is one more row above the keys, for whoever has any and is not in the middle of a character.
+		if step < 0 and self.whole == self.shown and self.text .. self.whole .. self.after ~= "" then
+			self.inText, self.blink = true, 0
+			return
+		end
 	end
 	self.pick, self.key = nil, self:_closest(step > 0 and self.keys.levels or 0, step, x)
+end
+
+---@param step number
+function PdIme:_moveInText(step)
+	self.blink = 0
+	local before = self.text .. self.whole
+	local text = before .. self.after
+	local place = math.max(0, math.min(utf8.len(text), utf8.len(before) + step))
+	local start = utf8.offset(text, place + 1)
+	if start == #before + 1 then return end
+	-- Only now is a syllable finished. Passing through the text on the way to the bottom row leaves it open.
+	self:_settle()
+	self.text, self.after = text:sub(1, start - 1), text:sub(start)
+	-- There is no space at the front.
+	self:_refresh()
 end
 
 ---The crank goes through the characters once there are some, and through the keys before that.
@@ -976,8 +1022,23 @@ function PdIme:_updateList(crankChange)
 	self.list = (self.list - 1 + step) % #self.methods + 1
 end
 
+---@param crankChange number
+function PdIme:_updateText(crankChange)
+	self.blink = (self.blink + 1) % (2 * BLINK)
+	local step = self:_crankSteps(crankChange)
+	if self:_repeats(playdate.kButtonLeft) then step = step - 1 end
+	if self:_repeats(playdate.kButtonRight) then step = step + 1 end
+	if step ~= 0 then self:_moveInText(step) end
+	if self:_repeats(playdate.kButtonUp) then
+		self:_moveDown(-1)
+	elseif self:_repeats(playdate.kButtonDown) then
+		self:_moveDown(1)
+	end
+end
+
 ---@param crankChange number? Read from the crank without this
 function PdIme:update(crankChange)
+	self.opened = true
 	if not crankChange then
 		crankChange = playdate.getCrankChange()
 		-- The first answer includes everything turned before the keyboard opened.
@@ -1002,6 +1063,10 @@ function PdIme:update(crankChange)
 	local delete, first = self:_repeats(playdate.kButtonB)
 	if delete then
 		self:_delete(first)
+		return
+	end
+	if self.inText then
+		self:_updateText(crankChange)
 		return
 	end
 	if self:_repeats(playdate.kButtonLeft) then self:_moveAcross(-1) end
@@ -1084,7 +1149,7 @@ end
 ---The title on the left, and on the right what B does
 function PdIme:_drawTitle()
 	local layout, words, font, system = self.layout, self.words, self.cache.wordFont, gfx.getSystemFont()
-	local back = self.list and words.back or (self.typed ~= "" or self.text ~= "") and words.delete or words.cancel
+	local back = self.list and words.back or (self.typed ~= "" or self.text ~= "" or self.after ~= "") and words.delete or words.cancel
 	local backX = layout.right - font:getTextWidth(back)
 	local buttonX = backX - GAP - system:getTextWidth("Ⓑ")
 	font:drawText(back, backX, layout.titleY + lineOf(font))
@@ -1101,12 +1166,21 @@ function PdIme:_drawTitle()
 end
 
 function PdIme:_drawText()
-	local font, left, y = self.font, self.layout.left, self.layout.textY + self.lineY
+	local layout, font = self.layout, self.font
+	local left, width, y, active = layout.left, self.textWidth, layout.textY + self.lineY, self.inText
 	local pieces, textWidth = piecesOf(self.text, self.fontOf, font)
 	local shownWidth = font:getTextWidth(self.shown)
-	-- Long text runs out on the left, so the end always shows.
-	local x = math.min(left, left + self.textWidth - textWidth - shownWidth)
-	gfx.setClipRect(left, self.layout.textY, self.textWidth, LINE_HEIGHT + 2)
+	local before, afterPieces, afterWidth = textWidth + shownWidth, nil, 0
+	-- At the end, the next character goes where everybody expects it. Anywhere else, a caret makes room for itself.
+	local hasCaret = active or self.after ~= ""
+	if hasCaret then
+		width = width + GAP
+		afterPieces, afterWidth = piecesOf(self.after, self.fontOf, font)
+		afterWidth = afterWidth + GAP
+	end
+	-- Long text runs out on both sides, so the cursor stays in the middle as long as there is text to fill the line.
+	local x = left - math.max(0, math.min(before + afterWidth - width, before - math.floor(width / 2)))
+	gfx.setClipRect(left, layout.textY, width, LINE_HEIGHT + 2)
 	drawPieces(pieces, x, y)
 	x = x + textWidth
 	if self.typed ~= "" then
@@ -1114,10 +1188,22 @@ function PdIme:_drawText()
 		gfx.drawLine(x, y + font:getHeight() + 1, x + shownWidth - 1, y + font:getHeight() + 1)
 		x = x + shownWidth
 	end
+	if hasCaret then
+		if not active then
+			gfx.fillRect(x + 1, layout.textY + 1, 1, LINE_HEIGHT - 2)
+		elseif self.blink < BLINK then
+			-- While the D-pad moves it, it blinks, is thicker, and has ends.
+			gfx.fillRect(x + 1, layout.textY + 1, 2, LINE_HEIGHT - 2)
+			gfx.fillRect(x, layout.textY + 1, GAP, 1)
+			gfx.fillRect(x, layout.textY + LINE_HEIGHT - 2, GAP, 1)
+		end
+		drawPieces(afterPieces, x + GAP, y)
+		x = x + afterWidth
+	end
 	-- A short line for everything that still fits, except under letters that are not text yet
 	if self.typed == "" or self.method.direct then
-		local slotY, free = y + font:getHeight() - 2, self.maxLength - self.measure(self.text .. self.shown)
-		while free >= 1 and x < left + self.textWidth do
+		local slotY, free = y + font:getHeight() - 2, self.maxLength - self.measure(self.text .. self.shown .. self.after)
+		while free >= 1 and x < left + width do
 			gfx.drawLine(x + 2, slotY, x + self.slotWidth - 1, slotY)
 			x, free = x + self.slotWidth, free - 1
 		end
@@ -1142,7 +1228,7 @@ function PdIme:_drawCandidates()
 	if count > perPage then
 		local label = page + 1 .. "/" .. math.ceil(count / perPage)
 		font:drawText(label, layout.right - font:getTextWidth(label), layout.textY + self.lineY)
-	elseif self.method.hints and self.page == "method" and self.typed == "" and self:_fits(self.text .. self.method.sample) then
+	elseif self.method.hints and self.page == "method" and self.typed == "" and self:_fits(self.method.sample) then
 		local wordFont = self.cache.wordFont
 		wordFont:drawText(self.method.hints[self.interface] or self.method.hints.en, layout.left, layout.candidatesY + lineOf(wordFont))
 	end
@@ -1219,7 +1305,8 @@ function PdIme:draw()
 	else
 		self:_drawText()
 		self:_drawCandidates()
-		self:_drawKeys()
+		-- Opening measures every key, which takes most of a frame. Drawing them waits for the next one.
+		if self.opened then self:_drawKeys() end
 	end
 	gfx.popContext()
 end
@@ -1227,13 +1314,13 @@ end
 function PdIme:_drawKeys()
 	local layout = self.layout
 	gfx.drawLine(layout.x, self.keysY - 6, layout.x + layout.width - 1, self.keysY - 6)
-	local usable, cursor = self.usable, not self.pick and self.key
+	local usable, cursor = self.usable, not self.pick and not self.inText and self.key
 	for _, key in ipairs(self.keys) do
 		local y, selected = layout.actionsY - key.level * ROW, key == cursor
 		if usable[key] or key.page or selected then
 			if selected then drawCursor(key.x, y, key.width) end
 			key.font:drawText(key.label, key.textX, y + key.textY)
-			gfx.setImageDrawMode(gfx.kDrawModeCopy)
+			if selected then gfx.setImageDrawMode(gfx.kDrawModeCopy) end
 			if key.list then
 				local x = key.textX + key.font:getTextWidth(key.label) + GAP
 				if selected then gfx.setColor(gfx.kColorWhite) end

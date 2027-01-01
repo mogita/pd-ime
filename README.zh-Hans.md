@@ -21,11 +21,11 @@
 
 | 语言 | 输入方式 | 游戏体积 | 下载 |
 | --- | --- | --- | --- |
-| 简体中文 | 全拼 | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| 繁体中文 | 注音、全拼 | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| 简体中文 | 全拼 | 202 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| 繁体中文 | 注音、全拼 | 316 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
 | 日语 | 五十音、罗马字 | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
-| 韩语 | 标准键盘（두벌식） | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| 英语 | 字母 | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| 韩语 | 标准键盘（두벌식） | 117 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| 英语 | 字母 | 50 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
 | **全部语言** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
 输入法界面支持英语、简体中文、繁体中文、日语和韩语。日语输入支持片假名和单个汉字，暂不支持整词转换。

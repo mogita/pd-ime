@@ -16,23 +16,30 @@ function typing.press(keyboard, button)
 	typing.settle(keyboard)
 end
 
----Every place the D-pad can take the cursor, with the shortest way there
+---Every place the D-pad can take the cursor, with the shortest way there; "text" is one of them.
 function typing.places(keyboard)
-	local start = keyboard.pick or keyboard.key
+	local start, key = keyboard.pick or keyboard.key, keyboard.key
+	local below
+	local function go(place)
+		keyboard.inText, keyboard.pick = place == "text", type(place) == "number" and place or nil
+		if type(place) == "table" then keyboard.key = place elseif place == "text" then keyboard.key = below end
+	end
 	local found, queue = { [start] = {} }, { start }
 	for _, place in ipairs(queue) do
-		for _, button in ipairs(DIRECTIONS) do
-			if type(place) == "number" then keyboard.pick = place else keyboard.pick, keyboard.key = nil, place end
+		for _, button in ipairs(place == "text" and { "up", "down" } or DIRECTIONS) do
+			go(place)
 			typing.press(keyboard, button)
-			local next = keyboard.pick or keyboard.key
+			local next = keyboard.inText and "text" or keyboard.pick or keyboard.key
 			if not found[next] then
 				found[next] = { table.unpack(found[place]) }
 				table.insert(found[next], button)
+				if next == "text" then below = keyboard.key end
 				table.insert(queue, next)
 			end
 		end
 	end
-	if type(start) == "number" then keyboard.pick = start else keyboard.pick, keyboard.key = nil, start end
+	go(start)
+	keyboard.key = key
 	return found
 end
 
@@ -40,7 +47,7 @@ end
 ---@return number presses
 function typing.choose(keyboard, wanted)
 	for place, way in pairs(typing.places(keyboard)) do
-		local label = type(place) == "number" and keyboard.candidates[place] or place.label
+		local label = type(place) == "number" and keyboard.candidates[place] or type(place) == "table" and place.label
 		if label == wanted then
 			for _, button in ipairs(way) do typing.press(keyboard, button) end
 			typing.press(keyboard, "a")

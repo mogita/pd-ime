@@ -8,7 +8,10 @@ local function open(text, config)
 	config.methods = { config.method }
 	config.onDone = function(typed) result = { typed } end
 	result = nil
-	return PdIme.new(config)
+	local keyboard = PdIme.new(config)
+	-- These tests look at the keyboard after the frame that opens it.
+	keyboard.opened = true
+	return keyboard
 end
 -- Letters count one and Chinese two, as in games that measure names by width.
 local function widths(text)
@@ -364,3 +367,18 @@ local title = find(frameOf(400, 240, { title = ("long "):rep(30) }), ("long "):r
 local clipX, _, clipWidth = title.clip:match("^(%S+) (%S+) (%S+)")
 assert(clipX + clipWidth <= find(frameOf(400, 240, {}), "Ⓑ").x - GAP, "a long title ends before the button")
 assert(not pcall(open, "", { width = 320, height = 240 }) and not pcall(open, "", { width = 400, height = 200 }), "too small a screen is an error, not a mess")
+
+-- Measuring all keys and drawing them is too much for the frame that opens the keyboard. The keys follow with the first update, and everything else shows at once.
+local opening = PdIme.new({ title = "名字", text = "李", maxLength = 8, onDone = function() end })
+local function drawn()
+	local texts = {}
+	fake.onDrawText = function(text) texts[text] = true end
+	opening:draw()
+	fake.onDrawText = nil
+	return texts
+end
+local texts = drawn()
+assert(texts["名字"] and texts["李"] and not texts.g, "the title and the text show at once, the keys do not")
+opening:update(0)
+texts = drawn()
+assert(texts["名字"] and texts["李"] and texts.g, "one frame later, the keys are there")

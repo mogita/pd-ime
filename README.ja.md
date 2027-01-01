@@ -21,11 +21,11 @@ Playdate 用の文字入力ライブラリです。日本語・中国語・韓�
 
 | 言語 | 入力方式 | 追加サイズ | ダウンロード |
 | --- | --- | --- | --- |
-| 中国語（簡体字） | ピンイン | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| 中国語（繁体字） | 注音、ピンイン | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| 中国語（簡体字） | ピンイン | 202 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| 中国語（繁体字） | 注音、ピンイン | 316 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
 | 日本語 | 五十音、ローマ字 | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
-| 韓国語 | 2ボル式 | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| 英語 | アルファベット | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| 韓国語 | 2ボル式 | 117 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| 英語 | アルファベット | 50 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
 | **すべての言語** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
 キーボードの UI は英語、簡体字中国語、繁体字中国語、日本語、韓国語に対応しています。日本語入力で変換できるのはカタカナと漢字1文字ずつで、単語単位の変換にはまだ対応していません。

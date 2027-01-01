@@ -30,7 +30,7 @@ keyboard = PdIme.new({
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `onDone` | `function(text)` | Required | Runs once at the end. `text` is `nil` if the player cancels. |
+| `onDone` | `function(text)` | Required | Runs once at the end. `text` is `nil` if the player cancels, and never starts with a space. |
 | `title` | string | Empty | Shown at the top. The font needs its characters: a Chinese title stays blank if your game only has the Korean font. |
 | `text` | string | Empty | Text to start from |
 | `minLength` | number | `1` | The shortest text that OK accepts. `0` allows an empty text. |
@@ -65,6 +65,19 @@ While the keyboard is open, nothing else in your game should read the buttons.
 | A | Types the key or picks the character |
 | B | Deletes. Hold it to delete more. With no text left, it cancels. |
 | Crank | Moves through keys and characters faster |
+
+To change something in the middle, players go up from the top row of keys into the text:
+
+| Button | In the text |
+| --- | --- |
+| Left, right, crank | Moves the blinking cursor |
+| B | Deletes the character before the cursor. At the front, it does nothing. |
+| Down, A | Goes back to the keys. What is typed next goes where the cursor is. |
+| Up | Goes to the bottom row |
+
+Passing through the text changes nothing: a Korean syllable that is being typed stays open until the cursor moves.
+
+<img src="images/cursor.png" width="400" alt="The cursor between two characters of a name">
 
 `keyboard:update(crankChange)` takes the movement of the crank from you, in degrees, if your game has already read it.
 

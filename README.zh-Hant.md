@@ -21,11 +21,11 @@
 
 | 語言 | 輸入方式 | 遊戲體積 | 下載 |
 | --- | --- | --- | --- |
-| 簡體中文 | 漢語拼音 | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| 繁體中文 | 注音、漢語拼音 | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| 簡體中文 | 漢語拼音 | 202 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| 繁體中文 | 注音、漢語拼音 | 316 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
 | 日文 | 五十音、羅馬字 | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
-| 韓文 | 標準鍵盤（두벌식） | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| 英文 | 字母 | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| 韓文 | 標準鍵盤（두벌식） | 117 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| 英文 | 字母 | 50 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
 | **全部語言** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
 輸入法介面支援英文、簡體中文、繁體中文、日文和韓文。日文輸入支援片假名和單一漢字，尚不支援整詞轉換。

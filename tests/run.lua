@@ -6,7 +6,7 @@ for _, name in ipairs({ "zh-hans", "zh-hant", "ja", "ko", "interface" }) do
 	fake.fonts["pd-ime/fonts/" .. name] = fake.font("pd-ime/fonts/" .. name .. ".fnt")
 end
 
-for _, name in ipairs(#arg > 0 and arg or { "keyboard", "methods", "zh-hans-pinyin", "zh-hant", "ja", "ko-2set", "docs" }) do
+for _, name in ipairs(#arg > 0 and arg or { "keyboard", "cursor", "methods", "zh-hans-pinyin", "zh-hant", "ja", "ko-2set", "docs" }) do
 	assert(loadfile("tests/" .. name .. "_test.lua"))(fake, typing)
 	print("ok " .. name)
 end

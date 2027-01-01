@@ -21,11 +21,11 @@ Playdate용 한국어·중국어·일본어 입력 라이브러리입니다. 입
 
 | 언어 | 입력 방식 | 추가 용량 | 다운로드 |
 | --- | --- | --- | --- |
-| 중국어 간체 | 한어 병음 | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| 중국어 번체 | 주음 부호, 한어 병음 | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| 중국어 간체 | 한어 병음 | 202 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| 중국어 번체 | 주음 부호, 한어 병음 | 316 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
 | 일본어 | 가나 표, 로마자 | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
-| 한국어 | 두벌식 | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| 영어 | 알파벳 | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| 한국어 | 두벌식 | 117 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| 영어 | 알파벳 | 50 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
 | **모든 언어** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
 키보드 UI는 영어, 중국어 간체, 중국어 번체, 일본어, 한국어를 지원합니다. 일본어 입력은 가타카나와 한자 한 글자 변환을 지원하며, 단어 변환은 아직 지원하지 않습니다.

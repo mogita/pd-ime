@@ -21,11 +21,11 @@ Players type with the D-pad, A, and B, and can mix several languages in one name
 
 | Language | Typing | Size in your game | Download |
 | --- | --- | --- | --- |
-| Simplified Chinese | Pinyin | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| Traditional Chinese | Zhuyin (Bopomofo) and pinyin | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| Simplified Chinese | Pinyin | 202 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| Traditional Chinese | Zhuyin (Bopomofo) and pinyin | 316 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
 | Japanese | Kana chart and romaji | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
-| Korean | Two-set keyboard | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| English | Letters | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| Korean | Two-set keyboard | 117 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| English | Letters | 50 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
 | **All of them** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
 The keyboard's own words come in English, Simplified and Traditional Chinese, Japanese, and Korean. Japanese input offers katakana and single kanji, but no whole words yet.

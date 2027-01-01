@@ -44,7 +44,10 @@ local function open(config)
 	config = config or {}
 	config.onDone = function(text) done = { text } end
 	config.onSwitch = function(id) table.insert(switched, id) end
-	return PdIme.new(config)
+	local keyboard = PdIme.new(config)
+	-- These tests look at the keyboard after the frame that opens it.
+	keyboard.opened = true
+	return keyboard
 end
 local function methodKey(keyboard)
 	for _, key in ipairs(keyboard.keys) do if key.list ~= nil then return key end end
