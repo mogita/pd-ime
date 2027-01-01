@@ -2,5 +2,5 @@ name=pd-ime example
 author=mogita
 description=Type Chinese, Japanese, Korean, or English
 bundleID=com.mogita.pd-ime.example
-version=0.2.0
-buildNumber=2
+version=0.3.0
+buildNumber=3
