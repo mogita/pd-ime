@@ -1,4 +1,4 @@
-# pd-ime
+<h1 align="center"><img src="docs/images/hero.gif" width="100%" alt="pd-ime: typing the word dragon in English and clearing it with B, typing it again as 龙 in pinyin, 龍 in zhuyin, and 竜 in kana with the crank, then moving the cursor to the front and adding 용 in Korean"></h1>
 
 English | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -6,12 +6,11 @@ Chinese, Japanese, and Korean text input for Playdate games written in Lua. Font
 
 Players type with the D-pad, A, and B, and can mix several languages in one name.
 
-<p align="center"><img src="docs/images/demo.gif" width="400" alt="Typing 李 in pinyin, switching to Korean, and typing 한"></p>
-
 ## Features
 
 - **Drop-in**: unzip, import, open. No setup and no extra `pdc` flags.
 - **Switch while typing**: players choose from a list of the languages your game ships, and keep what they have typed.
+- **Familiar keys**: QWERTY for pinyin, romaji, and English, the standard layouts for zhuyin and Korean, and a kana chart.
 - **Ship only what you need**: All languages together add 749 KB, fonts included.
 - **Smooth**: holds 30 fps on a real Playdate.
 - **Make it yours**: use your own font, frame, and wording, and set the text length.
