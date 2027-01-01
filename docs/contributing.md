@@ -16,6 +16,7 @@ Bug reports, new input methods, and better translations are all welcome. If you 
 | `pd-ime/keyboard.lua` | The keyboard: layout, moving, pressing, the list, drawing. All input methods share it. |
 | `pd-ime/interface.lua` | The keyboard's own words in each language |
 | `pd-ime/<id>.lua` | One input method |
+| `pd-ime/kana.lua` | What both Japanese input methods share |
 | `pd-ime/data/`, `pd-ime/fonts/` | Made by the scripts in `tools/`, so don't edit them by hand |
 | `tests/` | Plain Lua, with a stand-in for the Playdate SDK |
 | `example/` | A small game with every input method |
@@ -38,15 +39,16 @@ An input method is one small file. The keyboard itself doesn't change.
 
 	| Function | Question | Returns |
 	| --- | --- | --- |
-	| `read(typed)` | How does it look so far? | The text to show. If part of it is final, also that part and the keys left over. |
+	| `read(typed)` | How does it look so far? | The text to show. If part of it is final, also that part and the keys left over. If it ends in letters that are no text yet, like the k on the way to か, the shortest text they can become comes fourth, and until then it can't be accepted. `nil` at a dead end. |
 	| `leadsTo(typed, shows)` | What can these keys still become? | The first character for which `shows(character)` is true, or `nil` at a dead end. A key that leads nowhere can't be pressed. |
-	| `offer(typed)` | Which characters can be picked? | All of them as one text, common ones first. The keyboard leaves out what the font lacks. |
+	| `offer(typed)` | Which characters can be picked? | All of them as one text, common ones first. The keyboard leaves out what the font lacks. Longer texts go into a second, optional list and come first. |
 
-	`shows` asks the font, which is slow, so stop at the first character.
+	`shows` asks the font, which is slow, so stop at the first character. It may also pause until the next frame, so don't call it inside `string.gsub` or `table.sort`.
 
 	Start from the closest example:
 	- **Look characters up in a table**, like Chinese. `PdIme.useTable(method, table)` answers all three questions.
 	- **Join letters by rules**, like Korean. Write `read` and set `direct = true`, because what is being typed is text already.
+	- **Do both**, like Japanese in `pd-ime/kana.lua`. What is being typed is text already, but the player can still pick something else for it. With `leadsTo` and `common`, it may grow longer than the room that is left, as long as it can still become something that fits.
 	- **Plain letters**, like English. Leave out `rows` and all three functions.
 5. Add its characters to `CHARACTERS` in `tools/fonts.py`, including those on the keys. Run `make fonts` and add `pd-ime/fonts/<font>.lua` like the others. Input methods with the same characters share a font.
 6. If it needs a table, make it with a script in `tools/` from a fixed version of its source, like `tools/pinyin.py`. Put the license of the source into `licenses/`. Games ship this data, so GPL and LGPL are out.
@@ -63,6 +65,7 @@ Add its words to `pd-ime/interface.lua`, and `names` and `hints` to every input 
 - A frame has 33 ms on the device. Measuring text is the slow part, so measure once and keep the result.
 - No `//` and no bit operators in `pd-ime/`, because some games also run it on LuaJIT.
 - `layoutFor` in `pd-ime/keyboard.lua` works out every place from the size of the screen. Don't write positions anywhere else.
+- Don't use `%l`, `%a`, or `%w` on text. Playdate also counts bytes of other scripts as letters, so write `[a-z]`.
 - Never call `font:getGlyph` with a character the font may lack. It crashes the Simulator.
 
 ## Translations of the README
@@ -73,6 +76,6 @@ For a new one, add `README.<language tag>.md`, link to it at the top of the othe
 
 ## Make a release
 
-1. Set `PdIme.version` in `pd-ime/keyboard.lua` and add a `## <version>` section to `CHANGELOG.md`. If games have to change something, say what. Until 1.0.0, renaming or removing something needs a new minor version. After that, a new major version.
+1. Set `PdIme.version` in `pd-ime/keyboard.lua`, and the same version and a higher build number in `example/source/pdxinfo`. Add a `## <version>` section to `CHANGELOG.md`. If games have to change something, say what. Until 1.0.0, renaming or removing something needs a new minor version. After that, a new major version.
 2. Run `make zips`. A new language gets its own zip without changes to the script.
 3. When that is merged, tag the commit on `main` with `v` and the version, and push the tag. GitHub runs all tests again and publishes the zips, the example, and the changelog section. If a test fails, it publishes nothing.

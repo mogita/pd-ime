@@ -1,8 +1,8 @@
 # pd-ime
 
-[English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | 한국어
+[English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | 한국어
 
-Playdate용 한국어·중국어 입력 라이브러리입니다. 입력 방식과 글꼴, 다국어 UI가 모두 들어 있어 Lua로 만든 게임에 바로 넣어 쓸 수 있습니다.
+Playdate용 한국어·중국어·일본어 입력 라이브러리입니다. 입력 방식과 글꼴, 다국어 UI가 모두 들어 있어 Lua로 만든 게임에 바로 넣어 쓸 수 있습니다.
 
 플레이어는 십자 키와 A, B 버튼으로 글자를 입력하며, 한 이름에 여러 언어를 섞어 쓸 수도 있습니다.
 
@@ -12,7 +12,7 @@ Playdate용 한국어·중국어 입력 라이브러리입니다. 입력 방식�
 
 - **바로 사용**: 압축을 풀고 import하면 끝입니다. 별도 설정이나 `pdc` 옵션이 필요 없습니다.
 - **입력 중 언어 전환**: 게임에 넣은 언어가 목록에 자동으로 표시됩니다. 언제 바꿔도 입력한 내용은 그대로 남습니다.
-- **필요한 언어만**: 한국어만 넣으면 113 KB, 모든 언어를 넣으면 532 KB입니다. 글꼴까지 포함한 용량입니다.
+- **필요한 언어만**: 모든 언어를 넣어도 글꼴까지 포함해 749 KB입니다.
 - **안정적인 성능**: 실제 Playdate에서 30 fps를 유지합니다.
 - **커스터마이징**: 글꼴, 테두리, UI 문구, 글자 수를 게임에 맞게 바꿀 수 있습니다.
 - **반응형 레이아웃**: 400 × 240 화면을 기준으로 만들었고, 더 큰 창에도 맞춰집니다.
@@ -21,19 +21,22 @@ Playdate용 한국어·중국어 입력 라이브러리입니다. 입력 방식�
 
 | 언어 | 입력 방식 | 추가 용량 | 다운로드 |
 | --- | --- | --- | --- |
-| 중국어 간체 | 한어 병음 | 198 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| 중국어 번체 | 주음 부호, 한어 병음 | 312 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
-| 한국어 | 두벌식 | 113 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| 영어 | 알파벳 | 46 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
-| **모든 언어** | | 532 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
+| 중국어 간체 | 한어 병음 | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| 중국어 번체 | 주음 부호, 한어 병음 | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| 일본어 | 가나 표, 로마자 | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
+| 한국어 | 두벌식 | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| 영어 | 알파벳 | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| **모든 언어** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
-키보드 UI는 영어, 중국어 간체, 중국어 번체, 일본어, 한국어를 지원합니다. 일본어 입력도 추가할 예정입니다.
+키보드 UI는 영어, 중국어 간체, 중국어 번체, 일본어, 한국어를 지원합니다. 일본어 입력은 가타카나와 한자 한 글자 변환을 지원하며, 단어 변환은 아직 지원하지 않습니다.
 
 ## 스크린샷
 
 | 병음 | 주음 |
 | --- | --- |
 | ![병음](docs/images/pinyin.png) | ![주음](docs/images/zhuyin.png) |
+| **가나** | **로마자** |
+| ![가나](docs/images/kana.png) | ![로마자](docs/images/romaji.png) |
 | **한국어** | **입력 방식 목록** |
 | ![한국어](docs/images/korean.png) | ![입력 방식 목록](docs/images/methods.png) |
 

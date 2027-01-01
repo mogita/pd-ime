@@ -68,8 +68,9 @@ PdIme.new({ font = playdate.graphics.font.new("fonts/my-font"), onDone = done })
 - It can be up to 22 px high.
 - Characters it lacks are never offered, and languages it lacks are not in the list.
 - Korean needs all 11,172 syllables, because a syllable passes through others while it is typed.
+- Japanese needs all hiragana and katakana, small ones and ゔ and ヴ included, and ー.
 - Zhuyin needs the letters ㄅ to ㄩ and the tone marks ˊ ˇ ˋ ˙.
-- If a word is too wide for its key, the small default font takes over, as long as it has every letter of that word.
+- The keyboard's own words and the keys ゛, ゜, and 小 need nothing from your font. If it lacks them, or if a word is too wide for its key, the small default font takes over, as long as it has every letter.
 
 Remember to [delete the default fonts](installation.md#keep-your-game-small) you no longer import.
 

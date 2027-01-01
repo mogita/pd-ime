@@ -8,6 +8,7 @@ import re
 
 from PIL import Image
 
+import japanese
 import traditional
 from pinyin import table
 from sources import ROOT, fusion_pixel
@@ -26,10 +27,10 @@ MARKS = {
 
 
 def interface():
-	"""What the keyboard says itself: its words, and the names and hints of all methods. They are in Lua, one field per line."""
+	"""What the keyboard says itself: its words, and the names, hints, and marks of all methods. They are in Lua, one field per line."""
 	words = (ROOT / "pd-ime/interface.lua").read_text(encoding="utf-8").split("return", 1)[1]
 	for path in sorted((ROOT / "pd-ime").glob("*.lua")):
-		words += "".join(re.findall(r"^\t(?:key|name|names|hints) = .*", path.read_text(encoding="utf-8"), re.MULTILINE))
+		words += "".join(re.findall(r"^\t(?:key|marks|name|names|hints) = .*", path.read_text(encoding="utf-8"), re.MULTILINE))
 	return "".join(character for character in words if character.isprintable())
 
 
@@ -37,6 +38,7 @@ CHARACTERS = {
 	"interface": ("zh_hans", interface),
 	"zh-hans": ("zh_hans", lambda: "".join(table().values()) + SIGNS),
 	"zh-hant": ("zh_hant", lambda: "".join(syllable + characters for syllable, characters in traditional.tables()[0].items()) + SIGNS),
+	"ja": ("ja", lambda: "".join(japanese.kanji().values()) + "".join(map(chr, (*range(0x3041, 0x3097), *range(0x30A1, 0x30F7)))) + "ー・゛゜" + SIGNS),
 	"ko": ("ko", lambda: "".join(map(chr, range(0xAC00, 0xD7A4))) + "".join(map(chr, range(0x3131, 0x3164))) + SIGNS),
 }
 

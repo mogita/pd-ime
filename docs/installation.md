@@ -11,6 +11,8 @@ Every language has its own zip on the [releases page](https://github.com/mogita/
 | Simplified Chinese | `pd-ime-zh-hans.zip` | `pd-ime/zh-hans-pinyin` and `pd-ime/fonts/zh-hans` |
 | Traditional Chinese, zhuyin | `pd-ime-zh-hant.zip` | `pd-ime/zh-hant-zhuyin` and `pd-ime/fonts/zh-hant` |
 | Traditional Chinese, pinyin | `pd-ime-zh-hant.zip` | `pd-ime/zh-hant-pinyin` and `pd-ime/fonts/zh-hant` |
+| Japanese, kana chart | `pd-ime-ja.zip` | `pd-ime/ja-kana` and `pd-ime/fonts/ja` |
+| Japanese, romaji | `pd-ime-ja.zip` | `pd-ime/ja-romaji` and `pd-ime/fonts/ja` |
 | Korean | `pd-ime-ko.zip` | `pd-ime/ko-2set` and `pd-ime/fonts/ko` |
 | English | `pd-ime-en.zip` | `pd-ime/en` |
 | All of them | `pd-ime-all.zip` | Any of the above |
@@ -36,9 +38,11 @@ Players see the input methods in the order of your imports.
 | --- | --- |
 | Has zhuyin but not pinyin for Traditional Chinese | `zh-hant-pinyin.lua` and `data/pinyin-hant.lua` |
 | Has pinyin but not zhuyin for Traditional Chinese | `zh-hant-zhuyin.lua` and `data/zhuyin.lua` |
+| Has the kana chart but not romaji for Japanese | `ja-romaji.lua` and `data/romaji.lua` |
+| Has romaji but not the kana chart for Japanese | `ja-kana.lua` |
 | Uses [its own font](customization.md#fonts) | The `.lua`, `.fnt`, and `.png` of each language in `fonts/` |
 
-Always keep `keyboard.lua`, `interface.lua`, and the three `fonts/interface` files. Every input method needs them.
+Always keep `keyboard.lua`, `interface.lua`, and the three `fonts/interface` files. Every input method needs them. Japanese also needs `kana.lua`.
 
 This lists files that ship without being used. It should print nothing:
 
@@ -63,6 +67,7 @@ This way only what you import ships, and there is nothing to delete. The license
 | [`licenses/fusion-pixel.txt`](../licenses/fusion-pixel.txt) | Every game |
 | [`licenses/pinyin.txt`](../licenses/pinyin.txt) | Simplified Chinese |
 | [`licenses/zhuyin.txt`](../licenses/zhuyin.txt) | Traditional Chinese, zhuyin or pinyin |
+| [`licenses/kanji.txt`](../licenses/kanji.txt) | Japanese, kana chart or romaji |
 
 With the zips, the right files are already in `pd-ime/licenses` and ship with your game. Leave them there.
 

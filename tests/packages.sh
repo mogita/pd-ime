@@ -3,7 +3,9 @@
 set -eu
 work=build/packages
 rm -rf "$work"
-for method in $(cd pd-ime && ls *.lua | sed 's/\.lua$//' | grep -v -e '^keyboard$' -e '^interface$'); do
+# needs <file>...: what they import, without the examples in messages
+needs() { sed -n "s|^[^\"']*import \"\(pd-ime/[a-z/-]*\)\".*|\1|p" "$@"; }
+for method in $(grep -l '^PdIme\.addMethod(' pd-ime/*.lua | sed 's|^pd-ime/\(.*\)\.lua$|\1|'); do
 	source=pd-ime/$method.lua
 	font=$(sed -n 's/^	font = "\(.*\)",$/\1/p' "$source")
 	mkdir -p "$work/$method"
@@ -11,9 +13,10 @@ for method in $(cd pd-ime && ls *.lua | sed 's/\.lua$//' | grep -v -e '^keyboard
 	printf 'import "pd-ime/%s"\nimport "pd-ime/fonts/%s"\nfunction playdate.update() end\n' "$method" "$font" > "$work/$method/main.lua"
 	eval "$PDC" -I . "$work/$method" "$work/$method.pdx"
 	wanted=$(
-		printf 'code:pd-ime/%s\n' keyboard interface "$method" fonts/interface "fonts/$font"
+		printf 'code:pd-ime/%s\n' "$method" "fonts/$font"
 		printf 'font:pd-ime/fonts/%s\n' interface "$font"
-		sed -n 's|.*import "\(pd-ime/data/[^"]*\)".*|code:\1|p' "$source"
+		first=$(needs "$source" | sed 's/$/.lua/')
+		for part in $(needs "$source") $(needs $first) $(needs $(needs $first | sed 's/$/.lua/')); do echo "code:$part"; done
 	)
 	shipped=$($LUA tests/packed.lua "$work/$method.pdx/main.pdz" | grep ':pd-ime/')
 	if [ "$(echo "$wanted" | sort -u)" != "$(echo "$shipped" | sort)" ]; then echo "$method should ship:" $wanted; echo "but ships:" $shipped; exit 1; fi

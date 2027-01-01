@@ -91,8 +91,12 @@ The imported input methods, in the order of your imports, and also by id: `PdIme
 | `zh-hans-pinyin` | Simplified Chinese | Pinyin |
 | `zh-hant-zhuyin` | Traditional Chinese | Zhuyin (Bopomofo), tones optional |
 | `zh-hant-pinyin` | Traditional Chinese | Pinyin |
+| `ja-kana` | Japanese | Kana chart |
+| `ja-romaji` | Japanese | Romaji |
 | `ko-2set` | Korean | Two-set keyboard |
 | `en` | English | Letters |
+
+Japanese text stays in hiragana unless the player picks its katakana or a kanji. Kanji come one at a time: 花 for はな, then 子 for こ. Only the kanji counts towards `maxLength`, so with one place left, ろう still becomes 郎.
 
 ## `PdIme.interfaces`
 

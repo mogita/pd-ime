@@ -13,20 +13,27 @@ field() {
 	sed -n "s/^	$name = \"\(.*\)\",\$/\1/p" "$@"
 }
 
+# needs <file>...: the files they import, without the examples in messages
+needs() {
+	sed -n "s|^[^\"']*import \"\(pd-ime/[a-z/-]*\)\".*|\1.lua|p" "$@" | sort -u
+}
+
 # pack <language> <method file>...
 pack() {
 	zip=pd-ime-$1
 	shift
 	folder=$out/$zip/pd-ime
 	mkdir -p "$folder/fonts" "$folder/licenses"
-	cp pd-ime/keyboard.lua pd-ime/interface.lua "$@" "$folder/"
+	parts=$(needs "$@")
+	parts="$parts $(needs $parts) $(needs $(needs $parts))"
+	cp "$@" "$folder/"
 	cp LICENSE "$folder/licenses/pd-ime.txt"
 	cp licenses/fusion-pixel.txt "$folder/licenses/"
 	for font in interface $(field font "$@"); do cp "pd-ime/fonts/$font.lua" "pd-ime/fonts/$font.fnt" "pd-ime/fonts/$font"-table-*.png "$folder/fonts/"; done
-	for table in $(sed -n 's|.*import "\(pd-ime/data/[^"]*\)".*|\1|p' "$@"); do
-		mkdir -p "$folder/data"
-		cp "$table.lua" "$folder/data/"
-		cp $(grep -l "$table\.lua" licenses/*.txt) "$folder/licenses/"
+	for part in $parts; do
+		mkdir -p "$out/$zip/$(dirname "$part")"
+		cp "$part" "$out/$zip/$part"
+		case $part in pd-ime/data/*) cp $(grep -lF "$part" licenses/*.txt) "$folder/licenses/" ;; esac
 	done
 	(cd "$out/$zip" && zip -qrX "../$zip.zip" pd-ime)
 	rm -rf "${out:?}/$zip"

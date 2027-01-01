@@ -1,5 +1,5 @@
 -- The docs must stay true: every link leads somewhere, every option is in the API reference, and the translations of the README have the code, links, and sizes of the English one.
-local READMES <const> = { "README.md", "README.zh-Hans.md", "README.zh-Hant.md", "README.ko.md" }
+local READMES <const> = { "README.md", "README.zh-Hans.md", "README.zh-Hant.md", "README.ja.md", "README.ko.md" }
 local DOCS <const> = { "AGENTS.md", "CHANGELOG.md", "docs/installation.md", "docs/api.md", "docs/customization.md", "docs/testing.md", "docs/contributing.md" }
 
 local function read(path)
@@ -64,3 +64,4 @@ for option in code:match("%-%-%-@class PdImeConfig\n(.-)\n\n"):gmatch("@field (%
 end
 for _, method in ipairs(PdIme.methods) do assert(api:find("| `" .. method.id .. "` |", 1, true), "docs/api.md lacks the input method " .. method.id) end
 assert(read("CHANGELOG.md"):find("\n## " .. PdIme.version .. "\n", 1, true), "CHANGELOG.md lacks version " .. PdIme.version)
+assert(read("example/source/pdxinfo"):find("\nversion=" .. PdIme.version .. "\n", 1, true), "example/source/pdxinfo lacks version " .. PdIme.version)

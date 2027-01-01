@@ -58,6 +58,7 @@ local graphics = setmetatable({
 		fake.lines = (fake.lines or 0) + 1
 		if fake.onDrawLine then fake.onDrawLine(...) end
 	end,
+	fillRoundRect = function(...) if fake.onFillRoundRect then fake.onFillRoundRect(...) end end,
 	image = {
 		new = function() return { clear = function() end, setMaskImage = function(self, mask) self.drawn = mask.drawn end } end,
 	},

@@ -19,7 +19,7 @@ end
 for _, method in ipairs(PdIme.methods) do
 	local font = fonts["pd-ime/fonts/" .. method.font]
 	shows(font, method.sample .. method.key .. table.concat(method.rows or {}), method.id)
-	shows(interface, method.name .. method.key, method.id)
+	shows(interface, method.name .. method.key .. (method.marks or ""), method.id)
 	assert(font:getTextWidth(method.key) <= 40, method.key .. " leaves no room for the arrow")
 	for _, language in ipairs(INTERFACES) do
 		local name = method.names[language]
@@ -327,3 +327,27 @@ PdIme.addMethod({ id = "lost", language = "en", font = "lost", key = "L", name =
 ok, message = pcall(open, { method = "lost" })
 assert(not ok and message:find('import "pd-ime/fonts/lost"', 1, true), "the error says which font")
 PdIme.methods[table.remove(PdIme.methods).id] = nil
+
+-- A method of a game's own may show text in Latin letters. It stays and can be accepted, like the syllables of Korean.
+PdIme.addMethod({ id = "own", language = "en", font = "interface", key = "O", name = "O", names = { en = "O" }, sample = "a", rows = { "an" }, direct = true, read = function(typed) return typed end })
+keyboard = open({ method = "own", methods = { "own" } })
+typing.type(keyboard, "an")
+choose(keyboard, "123")
+assert(keyboard.text == "an", "another page keeps it")
+choose(keyboard, "O")
+typing.type(keyboard, "na")
+choose(keyboard, "OK")
+assert(done[1] == "anna")
+PdIme.methods[table.remove(PdIme.methods).id] = nil
+
+-- When the words change under an open keyboard, the cursor stays on its key, in the bottom row too.
+PdIme.setInterface("ja")
+keyboard = open({ method = "ja-kana", text = "a" })
+typing.settle(keyboard)
+for _, key in ipairs(keyboard.keys) do if key.action == "cancel" then keyboard.key = key end end
+local letter = keyboard.keys[1]
+PdIme.setInterface("en")
+keyboard:update(0)
+assert(keyboard.key.action == "cancel" and keyboard.key.label == "Cancel" and keyboard.keys[1] == letter, "only the words change")
+assert(drawn(keyboard)["Space"] and not drawn(keyboard)["空白"])
+PdIme.setInterface(nil)

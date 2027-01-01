@@ -136,7 +136,7 @@ for frames = 0, 3 do
 end
 assert(early > 1, "the font is asked about r only after some frames")
 
--- When nothing can follow, the cursor goes straight to a character, even if the font lacks the first ones.
+-- When nothing can follow, the cursor goes straight to a character, and to no other key before. If the font lacks the first twelve, that takes a frame more, because one press must not ask about all of them.
 local rare, offer = fake.font("pd-ime/fonts/zh-hans.fnt"), PdIme.methods["zh-hans-pinyin"].offer
 for _, codepoint in ipairs({ utf8.codepoint(offer("yao"), 1, utf8.offset(offer("yao"), 13) - 1) }) do rare.widths[utf8.char(codepoint)] = nil end
 keyboard = open("", { font = rare })
@@ -145,7 +145,9 @@ for _, key in ipairs(keyboard.keys) do if key.text == "o" then keyboard.key = ke
 fake.pressed = "a"
 keyboard:update(0)
 fake.pressed = nil
-assert(keyboard.pick == 1 and #keyboard.candidates > 0, "in the same frame")
+assert(keyboard.key.text == "o" and not keyboard.pick, "it waits on the key")
+keyboard:update(0)
+assert(keyboard.pick == 1 and #keyboard.candidates > 0, "then it is on the first character")
 
 -- Characters the font has not been asked about yet count for the number of pages.
 keyboard = open("")

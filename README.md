@@ -1,8 +1,8 @@
 # pd-ime
 
-English | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [한국어](README.ko.md)
+English | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-Chinese and Korean text input for Playdate games written in Lua. Fonts included, ready to drop in.
+Chinese, Japanese, and Korean text input for Playdate games written in Lua. Fonts included, ready to drop in.
 
 Players type with the D-pad, A, and B, and can mix several languages in one name.
 
@@ -12,7 +12,7 @@ Players type with the D-pad, A, and B, and can mix several languages in one name
 
 - **Drop-in**: unzip, import, open. No setup and no extra `pdc` flags.
 - **Switch while typing**: players choose from a list of the languages your game ships, and keep what they have typed.
-- **Ship only what you need**: Korean adds 113 KB, all languages together 532 KB, fonts included.
+- **Ship only what you need**: All languages together add 749 KB, fonts included.
 - **Smooth**: holds 30 fps on a real Playdate.
 - **Make it yours**: use your own font, frame, and wording, and set the text length.
 - **Responsive**: designed for 400 × 240, and adapts to larger windows.
@@ -21,19 +21,22 @@ Players type with the D-pad, A, and B, and can mix several languages in one name
 
 | Language | Typing | Size in your game | Download |
 | --- | --- | --- | --- |
-| Simplified Chinese | Pinyin | 198 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| Traditional Chinese | Zhuyin (Bopomofo) and pinyin | 312 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
-| Korean | Two-set keyboard | 113 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| English | Letters | 46 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
-| **All of them** | | 532 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
+| Simplified Chinese | Pinyin | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| Traditional Chinese | Zhuyin (Bopomofo) and pinyin | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| Japanese | Kana chart and romaji | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
+| Korean | Two-set keyboard | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| English | Letters | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| **All of them** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
-The keyboard's own words come in English, Simplified and Traditional Chinese, Japanese, and Korean. Japanese input is planned.
+The keyboard's own words come in English, Simplified and Traditional Chinese, Japanese, and Korean. Japanese input offers katakana and single kanji, but no whole words yet.
 
 ## Screenshots
 
 | Pinyin | Zhuyin |
 | --- | --- |
 | ![Pinyin](docs/images/pinyin.png) | ![Zhuyin](docs/images/zhuyin.png) |
+| **Kana** | **Romaji** |
+| ![Kana](docs/images/kana.png) | ![Romaji](docs/images/romaji.png) |
 | **Korean** | **List of input methods** |
 | ![Korean](docs/images/korean.png) | ![List of input methods](docs/images/methods.png) |
 

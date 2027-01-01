@@ -38,6 +38,7 @@ run: example
 data:
 	@python3 tools/pinyin.py
 	@python3 tools/traditional.py
+	@python3 tools/japanese.py
 
 .PHONY: fonts
 fonts:

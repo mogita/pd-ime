@@ -73,10 +73,13 @@ local LATIN_PAGES <const> = {
 ---@field hints table<string, string>? What the player should do, in the interface languages, English at least
 ---@field sample string A character that fonts for other languages lack, also for the width
 ---@field rows string[]? Keys of its page; a space leaves a gap. More than 10 in a row get narrower. Without rows, it types on the page abc.
----@field direct boolean? What is being typed is text already, so there is nothing to pick
----@field read (fun(typed: string): shown: string, done: string?, rest: string?)? How the keys typed so far look. Text that later keys cannot change any more goes into done, and the keys left over into rest.
+---@field marks string? Keys among them that only change the character before. Your own font may lack these.
+---@field common string? For direct methods with leadsTo: a few of the most common characters to pick. If your own font has none of them, nothing gets longer than the room that is left.
+---@field direct boolean? What is being typed is text already. With offer, the player can still pick something else for it.
+---@field read (fun(typed: string): shown: string?, done: string?, rest: string?, least: string?)? How the keys typed so far look, or nil at a dead end. Text that later keys cannot change any more goes into done, and the keys left over into rest. If shown ends in Latin letters that are no text yet, least is the shortest text that it can become, and it cannot be accepted until then.
 ---@field leadsTo (fun(typed: string, shows: fun(character: string): boolean): string?)? The first character that these keys can still become and that shows, or nil at a dead end. Goes together with offer.
----@field offer (fun(typed: string): string)? The characters to pick from as one text, common ones first. The keyboard leaves out what the font lacks.
+---@field follow (fun(typed: string): table<string, boolean>)? With direct and leadsTo, for when nothing more has room as text: true for each key that leads on, false for those that have to be asked, and nothing for the rest. Without a table, all are asked, which takes longer than a frame for a full page of keys.
+---@field offer (fun(typed: string): string, string[]?)? The characters to pick from as one text, common ones first, and longer texts that come before them. The keyboard leaves out what the font lacks.
 
 ---@class PdImeKey
 ---@field level number Rows above the bottom row
@@ -110,22 +113,30 @@ local LATIN_PAGES <const> = {
 ---@field text string What has been typed so far
 ---@field typed string Keys of the unfinished character
 ---@field shown string How the unfinished character looks
----@field candidates string[] Characters to pick from
+---@field whole string As much of it as is text already and fits
+---@field candidates string[] Characters to pick from, after the longer texts
+---@field long {place: number, span: number, x: number}[] Where the longer texts among them stand
+---@field firstPlace number Where the characters after them start
 ---@field unchecked string Characters on offer that the font has not been asked about yet
 ---@field pick number? Selected candidate; nil while a key is selected
 ---@field key PdImeKey
 ---@field usable table<PdImeKey, boolean>
+---@field beyond boolean What is typed may outgrow the room that is left
+---@field hopes PdImeKey[] Keys that have no room as text, but may lead to a character
+---@field search (fun(): boolean?)? Asks the font one more question about them, and says when it is done
+---@field following table<string, boolean>? What the method says about all keys at once, if nothing more has room as text
 ---@field unsure PdImeKey[] Keys that count as usable until the font has been asked about them
 ---@field page "method"|"lower"|"upper"|"digits"
 ---@field method PdImeMethod
 ---@field interface string Language of the keyboard's own words
 ---@field list number? Where the cursor is in the list of methods, while it is open
+---@field picked PdImeMethod? Chosen from the list, which closes in the next frame
 ---@field nameFont any? For the names on the right of the list
 ---@field fontOf table<string, any> The font of each character of the text, when several fonts are at work
 ---@field unplaced string Characters of the title and the text that still need their font
 PdIme = {}
 PdIme.__index = PdIme
-PdIme.version = "0.1.0"
+PdIme.version = "0.2.0"
 
 ---The imported methods, in the order of the list. Each is also there under its id.
 ---@type table<number|string, PdImeMethod>
@@ -241,10 +252,58 @@ end
 ---@return number y Where its text starts in a line
 local function lineOf(font) return math.floor((LINE_HEIGHT - font:getHeight()) / 2) end
 
-local function addKey(keys, key, font, textY)
+---@param key PdImeKey
+---@param font any
+---@param textY number
+local function setLabel(key, font, textY)
 	key.font, key.textY = font, textY
 	key.textX = key.x + math.floor((key.width - font:getTextWidth(key.label) - (key.list and GAP + ARROW_WIDTH or 0)) / 2)
-	table.insert(keys, key)
+end
+
+---Measures the bottom row, again whenever its words change.
+---@param cache table
+local function measureActions(cache)
+	local method, layout, words = cache.method, cache.layout, cache.words
+	local small, labels, wide = defaultFont("interface"), "", false
+	local actions = cache.actions or {
+		{ page = method.rows and "method", list = cache.switches, label = method.key },
+		{ page = "lower", label = "abc" },
+		{ page = "upper", label = "ABC" },
+		{ page = "digits", label = "123" },
+		{ action = "space" },
+		{ action = "cancel" },
+		{ action = "accept" },
+	}
+	for _, key in ipairs(actions) do
+		if key.action then key.label = words[key.action] end
+		-- One word that is too wide for its key in your own font makes the whole row small, so it keeps one size.
+		wide = wide or cache.own and cache.wordFont:getTextWidth(key.label) + (key.list and GAP + ARROW_WIDTH or 0) > layout.action - GAP * 2
+		labels = labels .. key.label
+	end
+	local first, others = cache.font, cache.wordFont
+	-- The small font may lack letters of the game's own words. Too wide is better than gaps.
+	if wide and showsAll(small, labels) then first, others = small, small end
+	local firstY, othersY = lineOf(first), lineOf(others)
+	local actionsX = layout.left + math.floor((layout.right - layout.left - ACTIONS * layout.action) / 2)
+	for index, key in ipairs(actions) do
+		key.level, key.width = 0, layout.action
+		key.x = actionsX + (index - 1) * key.width
+		setLabel(key, index == 1 and first or others, index == 1 and firstY or othersY)
+	end
+	cache.actions, cache.stale = actions, false
+end
+
+---Shows the marks in the small font if your own lacks them. They cannot be pressed until something is typed, so this waits until the keyboard is open.
+---@param cache table
+local function labelMarks(cache)
+	local marks, keys = cache.method.marks, cache.pages.method
+	if not marks or not keys or showsAll(cache.font, marks) then return end
+	local small, tracking = defaultFont("interface"), gfx.getFontTracking()
+	gfx.setFontTracking(0)
+	for _, key in ipairs(keys) do
+		if marks:find(key.label, 1, true) then setLabel(key, small, lineOf(small)) end
+	end
+	gfx.setFontTracking(tracking)
 end
 
 ---Each page is measured when it first shows, because all of them at once take too long for one frame.
@@ -252,38 +311,15 @@ end
 ---@param page string
 ---@return PdImeKey[]
 local function keysOf(cache, page)
-	if cache.pages[page] then return cache.pages[page] end
+	if cache.pages[page] and not cache.stale then return cache.pages[page] end
 	local layout = cache.layout
 	-- The letter spacing of the game counts in every width.
 	local tracking = gfx.getFontTracking()
 	gfx.setFontTracking(0)
-	if not cache.actions then
-		cache.actions = {}
-		local method, words = cache.method, cache.words
-		local actions = {
-			{ page = method.rows and "method", list = cache.switches, label = method.key },
-			{ page = "lower", label = "abc" },
-			{ page = "upper", label = "ABC" },
-			{ page = "digits", label = "123" },
-			{ action = "space", label = words.space },
-			{ action = "cancel", label = words.cancel },
-			{ action = "accept", label = words.accept },
-		}
-		-- One word that is too wide for its key in your own font makes the whole row small, so it keeps one size.
-		local first, others, wide, labels = cache.font, cache.wordFont, false, ""
-		for _, key in ipairs(cache.own and actions or {}) do
-			wide = wide or others:getTextWidth(key.label) + (key.list and GAP + ARROW_WIDTH or 0) > layout.action - GAP * 2
-			labels = labels .. key.label
-		end
-		-- The small font may lack letters of the game's own words. Too wide is better than gaps.
-		if wide and showsAll(defaultFont("interface"), labels) then first, others = defaultFont("interface"), defaultFont("interface") end
-		local firstY, othersY = lineOf(first), lineOf(others)
-		local actionsX = layout.left + math.floor((layout.right - layout.left - ACTIONS * layout.action) / 2)
-		for index, key in ipairs(actions) do
-			key.level, key.width = 0, layout.action
-			key.x = actionsX + (index - 1) * key.width
-			addKey(cache.actions, key, index == 1 and first or others, index == 1 and firstY or othersY)
-		end
+	if cache.stale then measureActions(cache) end
+	if cache.pages[page] then
+		gfx.setFontTracking(tracking)
+		return cache.pages[page]
 	end
 	local rows, keys, textY = LATIN_PAGES[page] or cache.method.rows, {}, lineOf(cache.font)
 	for row, letters in ipairs(rows) do
@@ -293,7 +329,9 @@ local function keysOf(cache, page)
 		for _, codepoint in utf8.codes(letters) do
 			local letter = utf8.char(codepoint)
 			if letter ~= " " then
-				addKey(keys, { level = #rows + 1 - row, x = x, width = width, label = letter, text = letter }, cache.font, textY)
+				local key = { level = #rows + 1 - row, x = x, width = width, label = letter, text = letter }
+				setLabel(key, cache.font, textY)
+				table.insert(keys, key)
 			end
 			x = x + width
 		end
@@ -302,6 +340,7 @@ local function keysOf(cache, page)
 	gfx.setFontTracking(tracking)
 	keys.levels = #rows
 	cache.pages[page] = keys
+	if cache.said then labelMarks(cache) end
 	return keys
 end
 
@@ -405,32 +444,41 @@ function PdIme.new(config)
 	return self
 end
 
----Types with a method from now on.
+---Fonts, words, and measured keys for a method. Only the last ones are kept.
 ---@param method PdImeMethod
----@param page string?
-function PdIme:_use(method, page)
-	local font, wordFont = self.ownFont or defaultFont(method.font), self.ownFont or defaultFont("interface")
+---@return table
+function PdIme:_cacheFor(method)
+	local font, own = self.ownFont or defaultFont(method.font), self.ownFont ~= nil
 	local interface, switches = interfaceFor(method), #self.methods > 1
 	local words = setmetatable({}, { __index = function(_, name) return PdIme.interfaces[interface][name] or PdIme.interfaces.en[name] end })
 	-- A game may change the words between two keyboards.
 	local labels = table.concat({ words.space, words.cancel, words.accept }, "\n")
-	if latest.labels ~= labels or latest.font ~= font or latest.wordFont ~= wordFont or latest.method ~= method or latest.interface ~= interface or latest.switches ~= switches or latest.layout.width ~= self.layout.width then
+	if latest.font ~= font or latest.own ~= own or latest.method ~= method or latest.switches ~= switches or latest.layout.width ~= self.layout.width then
 		latest = {
 			font = font,
-			wordFont = wordFont,
-			own = self.ownFont ~= nil,
+			own = own,
 			method = method,
-			interface = interface,
 			switches = switches,
 			layout = self.layout,
-			words = words,
-			labels = labels,
 			pages = {},
 			leads = { method = {}, lower = {}, upper = {}, digits = {} },
 			shows = checkOf(font),
 		}
 	end
-	self.method, self.interface, self.font, self.wordFont, self.cache, self.words = method, interface, font, wordFont, latest, latest.words
+	if latest.labels ~= labels or latest.interface ~= interface then
+		latest.interface, latest.words, latest.labels, latest.wordFont = interface, words, labels, self.ownFont or defaultFont("interface")
+		latest.said, latest.stale = nil, true
+	end
+	return latest
+end
+
+---Types with a method from now on.
+---@param method PdImeMethod
+---@param page string?
+function PdIme:_use(method, page)
+	local cache = self:_cacheFor(method)
+	local font, switches = cache.font, cache.switches
+	self.method, self.interface, self.font, self.cache, self.words = method, cache.interface, font, cache, cache.words
 	local layout = self.layout
 	-- The text leaves room for a page number such as 12/24.
 	self.textWidth = layout.right - layout.left - GAP * 2 - 5 * font:getTextWidth("0")
@@ -478,6 +526,8 @@ function PdIme:_fits(text)
 	return self.measure(text) <= self.maxLength
 end
 
+local function always() return true end
+
 ---@param key PdImeKey
 ---@param hasRoom boolean Whether a usual character of this page fits
 ---@return boolean
@@ -485,19 +535,25 @@ function PdIme:_canPress(key, hasRoom)
 	local method, typed = self.method, self.typed
 	if key.text then
 		if self.page ~= "method" or not method.direct then return self:_leadsOn(key, hasRoom) end
-		local shown, done = method.read(typed .. key.text)
-		return self:_fits(self.text .. (done or "") .. shown)
+		local follows = self.following and self.following[key.text]
+		if self.following and follows == nil then return false end
+		if not follows then
+			local shown, done, _, least = method.read(typed .. key.text)
+			if not shown then return false end
+			if self:_fits(self.text .. (done or "") .. (least or shown)) then return true end
+			if not self.beyond or not method.leadsTo(typed .. key.text, always) then return false end
+		end
+		-- It has no room as text, but it is on the way to a character.
+		table.insert(self.hopes, key)
+		return true
 	end
 	if key.page and key.page ~= self.page then return true end
 	if not key.action then return key.list == true end
 	if key.action == "cancel" then return true end
-	local finished = typed == "" or method.direct
-	local text = self.text .. (method.direct and self.shown or "")
+	local text, finished = self.text .. self.whole, self.whole == self.shown
 	if key.action == "space" then return finished and text ~= "" and self:_fits(text .. " ") end
 	return finished and self.measure(text) >= self.minLength and (text == "" or text:find("%S") ~= nil)
 end
-
-local function always() return true end
 
 ---What a letter or digit leads to
 local function itself(text, shows) return shows(text) and text or nil end
@@ -523,6 +579,26 @@ function PdIme:_leadsOn(key, guess)
 	return leads[typed] and self:_fits(self.text .. leads[typed])
 end
 
+---Takes back the keys that only lead to characters which the font lacks or which do not fit either. That can take hundreds of questions, so it pauses after each.
+function PdIme:_searchHopes()
+	local method, typed = self.method, self.typed
+	local function suits(character)
+		coroutine.yield()
+		return self.cache.shows(character) and self:_fits(self.text .. character)
+	end
+	for _, key in ipairs(self.hopes) do self.usable[key] = method.leadsTo(typed .. key.text, suits) ~= nil end
+	return true
+end
+
+---@param characters string
+---@return boolean
+function PdIme:_showsAny(characters)
+	for _, codepoint in utf8.codes(characters) do
+		if self.cache.shows(utf8.char(codepoint)) then return true end
+	end
+	return false
+end
+
 ---Leaves out the methods whose characters your own font lacks.
 function PdIme:_sort()
 	self.unsorted = false
@@ -537,9 +613,10 @@ function PdIme:_sort()
 end
 
 ---Asks the font about the next few keys, then about the next few characters.
-function PdIme:_check()
+---@param asked number? Questions that this frame has had already
+function PdIme:_check(asked)
 	if self.unsorted then self:_sort() end
-	local left = CHECKS_PER_FRAME
+	local left = CHECKS_PER_FRAME - (asked or 0)
 	while left > 0 and self.unplaced ~= "" do
 		local character = utf8.char(utf8.codepoint(self.unplaced))
 		self.unplaced = self.unplaced:sub(#character + 1)
@@ -557,19 +634,88 @@ function PdIme:_check()
 		if self.cache.shows(character) and self:_fits(self.text .. character) then table.insert(self.candidates, character) end
 		left = left - 1
 	end
+	while left > 0 and self.search do
+		if self.search() then self.search = nil end
+		left = left - 1
+	end
+end
+
+---Asks your own font about the next few letters of everything the keyboard says itself. If one is missing, the small font says it all.
+function PdIme:_checkWords()
+	local cache, left = self.cache, CHECKS_PER_FRAME
+	if not cache.said then
+		local method, interface = self.method, self.interface
+		cache.said = method.key .. (method.hints and (method.hints[interface] or method.hints.en) or "")
+		for name in pairs(PdIme.interfaces.en) do cache.said = cache.said .. self.words[name] end
+		for _, other in ipairs(self.methods) do cache.said = cache.said .. (other.names[interface] or other.names.en) end
+		cache.unread = cache.said
+		-- These answers are needed when a key is pressed, and there is more time now.
+		labelMarks(cache)
+		if method.common then self:_showsAny(method.common) end
+		return
+	end
+	local shows = true
+	while left > 0 and shows and cache.unread ~= "" do
+		local character = utf8.char(utf8.codepoint(cache.unread))
+		cache.unread = cache.unread:sub(#character + 1)
+		shows = cache.shows(character)
+		left = left - 1
+	end
+	if shows then return end
+	cache.unread = ""
+	local small = defaultFont("interface")
+	-- The small font may lack letters of the game's own words too.
+	if not showsAll(small, cache.said) then return end
+	cache.wordFont, self.nameFont = small, nil
+	local tracking = gfx.getFontTracking()
+	gfx.setFontTracking(0)
+	for _, key in ipairs(cache.actions) do setLabel(key, small, lineOf(small)) end
+	gfx.setFontTracking(tracking)
+end
+
+---Offers texts that may take more than one place. They come first, and none is cut at the end of a row.
+---@param texts string[]
+function PdIme:_offerLong(texts)
+	local font, cell = self.font, self.layout.cell
+	local tracking = gfx.getFontTracking()
+	gfx.setFontTracking(0)
+	for _, text in ipairs(texts) do
+		local width = font:getTextWidth(text)
+		local span, left = math.ceil((width + GAP) / cell), COLUMNS - self.firstPlace % COLUMNS
+		if span <= COLUMNS and showsAll(font, text) and self:_fits(self.text .. text) then
+			local place = self.firstPlace + (span > left and left or 0)
+			table.insert(self.candidates, text)
+			table.insert(self.long, { place = place, span = span, x = math.floor((span * cell - width) / 2) })
+			self.firstPlace = place + span
+		end
+	end
+	gfx.setFontTracking(tracking)
 end
 
 ---Work out what can follow after every change.
 function PdIme:_refresh()
 	local method, typed = self.method, self.typed
-	self.shown = typed == "" and "" or method.read(typed)
-	self.candidates, self.unchecked, self.pick = {}, "", nil
-	if self.page == "method" and method.offer and typed ~= "" then self.unchecked = method.offer(typed) end
-	self.usable, self.unsure = {}, {}
+	self.shown, self.whole = "", ""
+	if typed ~= "" then
+		local shown, _, _, least = method.read(typed)
+		local whole = not method.direct and "" or least and shown:gsub("[a-z]+$", "") or shown
+		self.shown, self.whole = shown, self:_fits(self.text .. whole) and whole or ""
+	end
+	self.candidates, self.unchecked, self.pick, self.long, self.firstPlace = {}, "", nil, {}, 0
+	if self.page == "method" and method.offer and typed ~= "" then
+		local characters, texts = method.offer(typed)
+		self.unchecked = characters
+		if texts then self:_offerLong(texts) end
+	end
+	self.usable, self.unsure, self.hopes, self.search = {}, {}, {}, nil
 	local hasRoom = self:_fits(self.text .. (self.page == "method" and method.sample or "a"))
+	-- What has no room as text may still become a character, if the font has any.
+	self.beyond = typed ~= "" and hasRoom and self.page == "method" and method.common ~= nil and self:_showsAny(method.common)
+	self.following = self.beyond and method.follow and not self:_fits(self.text .. self.shown .. method.sample) and method.follow(typed) or nil
 	for _, key in ipairs(self.keys) do self.usable[key] = self:_canPress(key, hasRoom) end
-	-- With nothing typed, this waits for the next frame, because opening the keyboard is slow enough.
-	if typed ~= "" then self:_check() end
+	-- All this waits for the next frame if this one has enough to do: when the keyboard opens with nothing typed, and where keys may outgrow the room.
+	if typed ~= "" and not self.beyond then self:_check(#self.long) end
+	if #self.hopes > 0 then self.search = coroutine.wrap(function() return self:_searchHopes() end) end
 	self:_keepCursor()
 end
 
@@ -588,21 +734,24 @@ function PdIme:_keepCursor()
 		self.key = nearest
 		return
 	end
-	-- No key leads on, so the cursor goes to the first character.
-	while #self.candidates == 0 and self.unchecked ~= "" do self:_check() end
+	-- No key leads on, so the cursor goes to the first character. Until the font has answered for one, it stays.
+	if #self.candidates == 0 and self.unchecked ~= "" then return end
+	local accept = self.keys[#self.keys]
 	if #self.candidates > 0 then
 		self.pick = 1
-	else
-		-- The text is full, or nothing can be typed at all.
-		local accept = self.keys[#self.keys]
-		self.key = self.usable[accept] and accept or self.keys[#self.keys - 1]
+	elseif self.usable[accept] then
+		self.key = accept
+	elseif self.typed == "" then
+		-- Nothing can be typed at all.
+		self.key = self.keys[#self.keys - 1]
 	end
+	-- Otherwise this reading ends here, and the cursor stays where A does nothing. On Cancel, one press too many would lose the whole text.
 end
 
----Text that is already whole stays when the player goes on to something else.
+---Text that is already whole stays when the player goes on to something else. Letters that are no text yet go, and so does what is too long.
 function PdIme:_settle()
-	if self.method.direct then self:_add(self.shown) end
-	self.typed, self.shown = "", ""
+	self:_add(self.whole)
+	self.typed, self.shown, self.whole = "", "", ""
 end
 
 ---@param method PdImeMethod
@@ -709,20 +858,40 @@ function PdIme:_moveAcross(step)
 			if key == self.key then current = #row end
 		end
 	end
-	self.key = row[(current - 1 + step) % #row + 1]
+	if #row > 0 then self.key = row[(current - 1 + step) % #row + 1] end
+end
+
+---@param index number
+---@return number place Counted from 0, ten in a row
+---@return number span How many places it takes
+function PdIme:_placeOf(index)
+	local long = self.long[index]
+	if long then return long.place, long.span end
+	return self.firstPlace + index - #self.long - 1, 1
+end
+
+---@param place number
+---@return number index
+function PdIme:_candidateAt(place)
+	local index = math.min(#self.candidates, place - self.firstPlace + #self.long + 1)
+	if place < self.firstPlace then
+		index = #self.long
+		while self.long[index].place > place do index = index - 1 end
+	end
+	return index
 end
 
 ---@param step number
 function PdIme:_moveDown(step)
 	local x
 	if self.pick then
-		local lastRow = math.ceil(#self.candidates / COLUMNS)
-		local pickRow = math.ceil(self.pick / COLUMNS)
-		if pickRow + step <= lastRow then
-			if pickRow + step >= 1 then self.pick = math.min(#self.candidates, self.pick + step * COLUMNS) end
+		local place, span = self:_placeOf(self.pick)
+		local row = math.floor(place / COLUMNS) + step
+		if row <= math.floor(self:_placeOf(#self.candidates) / COLUMNS) then
+			if row >= 0 then self.pick = self:_candidateAt(place + step * COLUMNS) end
 			return
 		end
-		x = self.candidatesX + ((self.pick - 1) % COLUMNS + 0.5) * self.layout.cell
+		x = self.candidatesX + (place % COLUMNS + span / 2) * self.layout.cell
 	else
 		x = self.key.x + self.key.width / 2
 		local key = self:_closest(self.key.level - step, step, x)
@@ -783,10 +952,17 @@ end
 
 ---@param crankChange number
 function PdIme:_updateList(crankChange)
+	local picked = self.picked
+	if picked then
+		self.list, self.picked = nil, nil
+		if picked ~= self.method then self:_switch(picked) end
+		return
+	end
 	if playdate.buttonJustPressed(playdate.kButtonA) then
-		local method = self.methods[self.list]
-		self.list, self.heldButton = nil, nil
-		if method ~= self.method then self:_switch(method) end
+		-- New keys take half a frame to measure, so the list stays for one more.
+		picked = self.methods[self.list]
+		self.picked, self.heldButton = picked, nil
+		keysOf(self:_cacheFor(picked), picked.rows and "method" or "lower")
 		return
 	end
 	if playdate.buttonJustPressed(playdate.kButtonB) then
@@ -807,8 +983,13 @@ function PdIme:update(crankChange)
 		-- The first answer includes everything turned before the keyboard opened.
 		if not self.readsCrank then self.readsCrank, crankChange = true, 0 end
 	end
-	if interfaceFor(self.method) ~= self.interface then self:_use(self.method, self.page) end
+	if interfaceFor(self.method) ~= self.interface then
+		self:_use(self.method, self.page)
+	elseif self.cache.own and not self.unsorted and #self.unsure == 0 and self.unchecked == "" then
+		self:_checkWords()
+	end
 	if self.list then
+		self:_check()
 		self:_updateList(crankChange)
 		return
 	end
@@ -902,7 +1083,7 @@ end
 
 ---The title on the left, and on the right what B does
 function PdIme:_drawTitle()
-	local layout, words, font, system = self.layout, self.words, self.wordFont, gfx.getSystemFont()
+	local layout, words, font, system = self.layout, self.words, self.cache.wordFont, gfx.getSystemFont()
 	local back = self.list and words.back or (self.typed ~= "" or self.text ~= "") and words.delete or words.cancel
 	local backX = layout.right - font:getTextWidth(back)
 	local buttonX = backX - GAP - system:getTextWidth("Ⓑ")
@@ -946,21 +1127,24 @@ end
 
 function PdIme:_drawCandidates()
 	local layout, font, perPage = self.layout, self.font, COLUMNS * self.candidateRows
-	local count = #self.candidates + utf8.len(self.unchecked)
-	local page = math.ceil((self.pick or 1) / perPage)
-	for index = (page - 1) * perPage + 1, math.min(#self.candidates, page * perPage) do
-		local place = (index - 1) % perPage
+	local count = self.firstPlace + #self.candidates - #self.long + utf8.len(self.unchecked)
+	local page = math.floor(self:_placeOf(self.pick or 1) / perPage)
+	for index = math.max(1, self:_candidateAt(page * perPage)), #self.candidates do
+		local place, span = self:_placeOf(index)
+		place = place - page * perPage
+		if place >= perPage then break end
 		local x = self.candidatesX + place % COLUMNS * layout.cell
 		local y = layout.candidatesY + math.floor(place / COLUMNS) * ROW
-		if index == self.pick then drawCursor(x, y, layout.cell) end
-		font:drawText(self.candidates[index], x + self.candidateX, y + self.lineY)
+		if index == self.pick then drawCursor(x, y, span * layout.cell) end
+		font:drawText(self.candidates[index], x + (self.long[index] and self.long[index].x or self.candidateX), y + self.lineY)
 		gfx.setImageDrawMode(gfx.kDrawModeCopy)
 	end
 	if count > perPage then
-		local label = page .. "/" .. math.ceil(count / perPage)
+		local label = page + 1 .. "/" .. math.ceil(count / perPage)
 		font:drawText(label, layout.right - font:getTextWidth(label), layout.textY + self.lineY)
 	elseif self.method.hints and self.page == "method" and self.typed == "" and self:_fits(self.text .. self.method.sample) then
-		self.wordFont:drawText(self.method.hints[self.interface] or self.method.hints.en, layout.left, layout.candidatesY + lineOf(self.wordFont))
+		local wordFont = self.cache.wordFont
+		wordFont:drawText(self.method.hints[self.interface] or self.method.hints.en, layout.left, layout.candidatesY + lineOf(wordFont))
 	end
 end
 
@@ -980,10 +1164,10 @@ function PdIme:_drawList()
 		local wide, all = false, ""
 		for _, method in ipairs(self.methods) do
 			local name = self:_nameOf(method) or ""
-			wide = wide or names:getTextWidth(method.name) + self.wordFont:getTextWidth(name) > listWidth - 44
+			wide = wide or names:getTextWidth(method.name) + self.cache.wordFont:getTextWidth(name) > listWidth - 44
 			all = all .. name
 		end
-		self.nameFont = wide and showsAll(names, all) and names or self.wordFont
+		self.nameFont = wide and showsAll(names, all) and names or self.cache.wordFont
 	end
 	local nameFont, nameY = self.nameFont, lineOf(self.nameFont)
 	local rows = math.min(self.layout.listRows, #self.methods)
@@ -1043,10 +1227,10 @@ end
 function PdIme:_drawKeys()
 	local layout = self.layout
 	gfx.drawLine(layout.x, self.keysY - 6, layout.x + layout.width - 1, self.keysY - 6)
+	local usable, cursor = self.usable, not self.pick and self.key
 	for _, key in ipairs(self.keys) do
-		local y = layout.actionsY - key.level * ROW
-		if self.usable[key] or key.page then
-			local selected = key == self.key and not self.pick
+		local y, selected = layout.actionsY - key.level * ROW, key == cursor
+		if usable[key] or key.page or selected then
 			if selected then drawCursor(key.x, y, key.width) end
 			key.font:drawText(key.label, key.textX, y + key.textY)
 			gfx.setImageDrawMode(gfx.kDrawModeCopy)

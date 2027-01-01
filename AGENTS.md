@@ -15,7 +15,7 @@ Easy to get wrong:
 - `onDone` runs inside `keyboard:update()`. Check that the keyboard is still there before you draw it.
 - `text` in `onDone` is `nil` if the player cancels. Keep the old value then.
 - While the keyboard is open, nothing else may read buttons or draw. After it closes, clear the screen and draw your game again.
-- The system font has neither Chinese nor Korean. Show the text with `PdIme.drawText` or with a font that has the characters.
+- The system font has kana, but no kanji, Chinese, or Korean. Show the text with `PdIme.drawText` or with a font that has the characters.
 - In a game with several languages, call `PdIme.setInterface` at the start and whenever the player changes the language. It takes scripts, not regions: `zh-Hans`, not `zh-CN`.
 - Leave `pd-ime/licenses` where it is. It has to ship with the game.
 

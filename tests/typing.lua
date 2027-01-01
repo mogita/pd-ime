@@ -6,7 +6,7 @@ local DIRECTIONS <const> = { "up", "down", "left", "right" }
 
 ---Waits until the font has been asked about everything on the screen.
 function typing.settle(keyboard)
-	repeat keyboard:update(0) until #keyboard.unsure == 0 and keyboard.unchecked == ""
+	repeat keyboard:update(0) until #keyboard.unsure == 0 and keyboard.unchecked == "" and not keyboard.search
 end
 
 function typing.press(keyboard, button)

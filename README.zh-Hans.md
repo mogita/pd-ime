@@ -1,8 +1,8 @@
 # pd-ime
 
-[English](README.md) | 简体中文 | [繁體中文](README.zh-Hant.md) | [한국어](README.ko.md)
+[English](README.md) | 简体中文 | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-开箱即用的 Playdate 输入法组件，内置中文（简繁体）和韩语输入法、多语言 UI 及字体，可嵌入到基于 Lua 开发的 Playdate 游戏/应用中。
+开箱即用的 Playdate 输入法组件，内置中文（简繁体）、日语和韩语输入法、多语言 UI 及字体，可嵌入到基于 Lua 开发的 Playdate 游戏/应用中。
 
 玩家通过十字键和 A、B 键输入文字、确认候选字，支持多种语言混合输入。
 
@@ -12,7 +12,7 @@
 
 - **开箱即用**：解压、导入即可调用，无需额外设置或 `pdc` 编译参数。
 - **动态输入法列表**：自动列出游戏打包的语言，玩家可随时切换，已输入的内容会保留。
-- **按需打包**：只打包需要的语言。仅韩语 113 KB，全部语言 532 KB，均含字体。
+- **按需打包**：只打包需要的语言。全部语言共 749 KB，含字体。
 - **性能稳定**：Playdate 实机测试保持 30 fps。
 - **可定制**：字体、边框、界面文字和输入长度都可以按游戏需要调整。
 - **响应式布局**：默认按照 400 × 240 屏幕设计，可自动适应更大的窗口。
@@ -21,19 +21,22 @@
 
 | 语言 | 输入方式 | 游戏体积 | 下载 |
 | --- | --- | --- | --- |
-| 简体中文 | 全拼 | 198 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
-| 繁体中文 | 注音、全拼 | 312 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
-| 韩语 | 标准键盘（두벌식） | 113 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
-| 英语 | 字母 | 46 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
-| **全部语言** | | 532 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
+| 简体中文 | 全拼 | 201 KB | [pd-ime-zh-hans.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hans.zip) |
+| 繁体中文 | 注音、全拼 | 315 KB | [pd-ime-zh-hant.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-zh-hant.zip) |
+| 日语 | 五十音、罗马字 | 263 KB | [pd-ime-ja.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ja.zip) |
+| 韩语 | 标准键盘（두벌식） | 116 KB | [pd-ime-ko.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-ko.zip) |
+| 英语 | 字母 | 49 KB | [pd-ime-en.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-en.zip) |
+| **全部语言** | | 749 KB | [pd-ime-all.zip](https://github.com/mogita/pd-ime/releases/latest/download/pd-ime-all.zip) |
 
-输入法界面支持英语、简体中文、繁体中文、日语和韩语。日语输入正在计划中。
+输入法界面支持英语、简体中文、繁体中文、日语和韩语。日语输入支持片假名和单个汉字，暂不支持整词转换。
 
 ## 界面示例
 
 | 拼音 | 注音 |
 | --- | --- |
 | ![拼音](docs/images/pinyin.png) | ![注音](docs/images/zhuyin.png) |
+| **五十音** | **罗马字** |
+| ![五十音](docs/images/kana.png) | ![罗马字](docs/images/romaji.png) |
 | **韩语** | **输入法列表** |
 | ![韩语](docs/images/korean.png) | ![输入法列表](docs/images/methods.png) |
 
