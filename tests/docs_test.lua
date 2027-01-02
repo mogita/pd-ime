@@ -1,6 +1,6 @@
 -- The docs must stay true: every link leads somewhere, every option is in the API reference, and the translations of the README have the code, links, and sizes of the English one.
 local READMES <const> = { "README.md", "README.zh-Hans.md", "README.zh-Hant.md", "README.ja.md", "README.ko.md" }
-local DOCS <const> = { "AGENTS.md", "CHANGELOG.md", "docs/installation.md", "docs/api.md", "docs/customization.md", "docs/testing.md", "docs/contributing.md" }
+local DOCS <const> = { "AGENTS.md", "CHANGELOG.md", "docs/installation.md", "docs/api.md", "docs/customization.md", "docs/love.md", "docs/testing.md", "docs/contributing.md" }
 
 local function read(path)
 	local file = assert(io.open(path))
@@ -40,7 +40,7 @@ for _, path in ipairs(READMES) do
 end
 
 -- As tools/zips.sh names them
-local zips = { ["pd-ime-all.zip"] = true }
+local zips = { ["pd-ime-all.zip"] = true, ["pd-ime-love.zip"] = true }
 for _, method in ipairs(PdIme.methods) do zips["pd-ime-" .. method.language:lower() .. ".zip"] = true end
 
 ---Everything that a file points to has to exist.

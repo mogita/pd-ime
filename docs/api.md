@@ -1,6 +1,6 @@
 # API reference
 
-Importing an input method gives you one global, `PdIme`.
+Importing an input method gives you one global, `PdIme`. In games made with LÖVE, [a few things differ](love.md#what-is-different-from-the-playdate).
 
 | Name | What it does |
 | --- | --- |

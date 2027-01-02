@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packs the downloads into build/release: one zip per language and one with all of them, to unzip into the source folder of a game, and the example game.
+# Packs the downloads into build/release: one zip per language and one with all of them, to unzip into the source folder of a game, the extra file for LÖVE, and the example game.
 # The method files say what belongs together, so a new language needs no change here.
 set -eu
 out=build/release
@@ -44,6 +44,9 @@ for language in $(field language $methods | sort -u); do
 	pack "$(echo "$language" | tr '[:upper:]' '[:lower:]')" $(grep -l "^	language = \"$language\",\$" $methods)
 done
 pack all $methods
+
+# LÖVE games unzip this next to their languages. Playdate games never get it.
+zip -qX "$out/pd-ime-love.zip" pd-ime/love.lua
 
 # The example is made from the download, like any other game, so the licenses come with it.
 cp -R example/source "$out/example"

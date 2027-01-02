@@ -15,8 +15,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Install Lua
-        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Install Lua and LÖVE
+        run: sudo apt-get update && sudo apt-get install -y lua5.4 love xvfb
       - name: Install Playdate SDK
         run: |
           mkdir -p "$RUNNER_TEMP/sdk"
@@ -28,6 +28,8 @@ jobs:
         run: make packages
       - name: Try every download in an empty game
         run: make zips
+      - name: Type with a gamepad in an empty LÖVE game
+        run: xvfb-run -a make love
       - name: Build the example
         run: make example
       - uses: actions/upload-artifact@v7

@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a new minor version such as 0.2.0 may rename things. Each entry then says what a game has to change.
 
+## Unreleased
+
+A game that used 0.3.0 has nothing to change.
+
+- **LÖVE:** games made with LÖVE 11 can use pd-ime with a gamepad. They need one extra file, in `pd-ime-love.zip`. Downloads for Playdate games stay as they are. See [docs/love.md](docs/love.md).
+
 ## 0.3.0
 
 A game that used 0.2.0 has nothing to change.

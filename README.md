@@ -15,6 +15,7 @@ Players type with the D-pad, A, and B, and can mix several languages in one name
 - **Smooth**: holds 30 fps on a real Playdate.
 - **Make it yours**: use your own font, frame, and wording, and set the text length.
 - **Responsive**: designed for 400 × 240, and adapts to larger windows.
+- **Runs in LÖVE too**: one extra file brings the same keyboard to [LÖVE games](docs/love.md), for players with a gamepad.
 
 ## Supported languages
 
