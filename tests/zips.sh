@@ -13,7 +13,7 @@ complete() {
 
 for zip in build/release/pd-ime-*.zip; do
 	name=$(basename "$zip" .zip)
-	[ "$name" != pd-ime-example.pdx ] || continue
+	case $name in pd-ime-example.pdx | pd-ime-love) continue ;; esac
 	source=$work/$name/source
 	mkdir -p "$source"
 	unzip -q "$zip" -d "$source"
@@ -30,8 +30,10 @@ for zip in build/release/pd-ime-*.zip; do
 	echo "$name: $(($(wc -c < "$zip") / 1024)) KB to download, $(($(find "$work/$name.pdx" -type f -exec cat {} + | wc -c) / 1024)) KB in the game"
 	[ "$name" = pd-ime-all ] || unzip -qo "$zip" -d "$work/merged"
 done
-# Every file of the library is in the zip with all languages, and the other zips merge into the same.
-diff -r -x licenses -x .DS_Store pd-ime "$work/pd-ime-all/source/pd-ime"
+# Every file of the library is in the zip with all languages, except the one for LÖVE, which has its own. The other zips merge into the same.
+unzip -p build/release/pd-ime-love.zip pd-ime/love.lua | cmp - pd-ime/love.lua
+[ ! -e "$work/pd-ime-all/source/pd-ime/love.lua" ] || { echo "The file for LÖVE is in a download for Playdate games"; exit 1; }
+diff -r -x licenses -x .DS_Store -x love.lua pd-ime "$work/pd-ime-all/source/pd-ime"
 diff -r "$work/merged/pd-ime" "$work/pd-ime-all/source/pd-ime"
 # The example is a finished game with every font and table, so it has to carry their licenses.
 unzip -q build/release/pd-ime-example.pdx.zip -d "$work"

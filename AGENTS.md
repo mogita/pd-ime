@@ -4,6 +4,8 @@ pd-ime is a text input library for Playdate games written in Lua. This is the sh
 
 ## Add pd-ime to a game
 
+For a game made with LÖVE, follow [docs/love.md](docs/love.md) instead.
+
 1. **Download** the zip of each language the game needs and unzip it into the source folder: [docs/installation.md](docs/installation.md). Take `pd-ime-all.zip` only if the game needs every language.
 2. **Import** each input method and its font in `main.lua`. The [same table](docs/installation.md#download) lists them.
 3. **Open the keyboard**, then update and draw it every frame. Start from the [quick start](README.md#quick-start), which is a complete `main.lua`. All options are in [docs/api.md](docs/api.md).
@@ -27,7 +29,8 @@ Read [docs/contributing.md](docs/contributing.md) first. It has the layout of th
 make test       # needs Lua 5.4; LUA=lua5.4 picks another command
 make packages   # also needs the Playdate SDK
 make zips       # packs the downloads and tries each in an empty game
+make love       # needs LÖVE 11; LOVE=<path> picks another command
 make example    # builds the example game
 ```
 
-Run all four before you open a pull request. If you change an option or a function, update [docs/api.md](docs/api.md). If you change the README, change its translations as well.
+Run all of them before you open a pull request. If you change an option or a function, update [docs/api.md](docs/api.md). If you change the README, change its translations as well.

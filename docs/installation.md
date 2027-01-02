@@ -1,6 +1,6 @@
 # Installation
 
-pd-ime is made for Playdate games written in Lua and tested with Playdate SDK 3.1.
+pd-ime is made for Playdate games written in Lua and tested with Playdate SDK 3.1. Games made with LÖVE have [their own guide](love.md).
 
 ## Download
 

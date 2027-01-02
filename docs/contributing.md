@@ -17,6 +17,7 @@ Bug reports, new input methods, and better translations are all welcome. If you 
 | `pd-ime/interface.lua` | The keyboard's own words in each language |
 | `pd-ime/<id>.lua` | One input method |
 | `pd-ime/kana.lua` | What both Japanese input methods share |
+| `pd-ime/love.lua` | Stands in for the Playdate SDK in games made with LÖVE |
 | `pd-ime/data/`, `pd-ime/fonts/` | Made by the scripts in `tools/`, so don't edit them by hand |
 | `tests/` | Plain Lua, with a stand-in for the Playdate SDK |
 | `example/` | A small game with every input method |
@@ -25,6 +26,7 @@ Bug reports, new input methods, and better translations are all welcome. If you 
 make test       # needs Lua 5.4; LUA=lua5.4 picks another command
 make packages   # also needs the Playdate SDK; checks that each input method ships alone
 make zips       # packs the downloads and tries each in an empty game
+make love       # needs LÖVE 11; plays the example from docs/love.md
 make run        # opens the example in the Simulator, on macOS
 ```
 
@@ -63,7 +65,8 @@ Add its words to `pd-ime/interface.lua`, and `names` and `hints` to every input 
 
 - The D-pad, A, and B are enough for everything. The crank is a bonus.
 - A frame has 33 ms on the device. Measuring text is the slow part, so measure once and keep the result.
-- No `//` and no bit operators in `pd-ime/`, because some games also run it on LuaJIT.
+- No `//` and no bit operators in `pd-ime/`, because LÖVE runs on LuaJIT.
+- If the keyboard needs another function of the Playdate SDK, `pd-ime/love.lua` needs it too, and has to draw the same pixels.
 - `layoutFor` in `pd-ime/keyboard.lua` works out every place from the size of the screen. Don't write positions anywhere else.
 - Don't use `%l`, `%a`, or `%w` on text. Playdate also counts bytes of other scripts as letters, so write `[a-z]`.
 - Never call `font:getGlyph` with a character the font may lack. It crashes the Simulator.
